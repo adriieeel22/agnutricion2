@@ -602,6 +602,49 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .mdel:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
 .tw{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
 .plan th,.plan td{border-bottom-color:color-mix(in srgb,var(--accent) 22%,var(--line));border-right-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
+/* ===== Ficha de la dieta: objetivo, kcal y reparto de macronutrientes ===== */
+.clin:empty{display:none}
+.row3{gap:1.1rem 1.2rem;margin-bottom:.7rem}
+.row3 label{font-size:.8rem;font-weight:600;color:var(--muted);letter-spacing:.015em;margin-bottom:.4rem}
+.row3 select,.row3 input{height:3rem;font-size:1rem;border-radius:12px;padding:.55rem .9rem}
+.row3 select{cursor:pointer;background-color:var(--surface)}
+.kin{position:relative}
+.kin input{font-family:"Bricolage Grotesque",Figtree,system-ui,sans-serif;font-size:1.45rem;font-weight:700;color:var(--accent-text);font-variant-numeric:tabular-nums;padding-right:3.4rem;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.kin span{position:absolute;right:1rem;top:50%;transform:translateY(-50%);font-weight:600;color:var(--muted);pointer-events:none}
+.kinfo#kcalInfo{margin:.2rem 0 1.2rem;padding:.7rem 1rem;border-radius:12px;border-left:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface));color:var(--ink);font-size:.9rem;line-height:1.55}
+.kinfo#kcalInfo b{color:var(--accent-text)}
+.mx{margin:0 0 1.4rem;padding:1.2rem 1.3rem 1.1rem;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:16px;background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+.mx-h{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem}
+.mx-h h3{font-size:1.15rem}
+.mx .msum{font-size:.88rem}
+.mx-pre{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin-bottom:.9rem}
+.mx-pl{font-size:.8rem;font-weight:600;color:var(--muted);margin-right:.2rem}
+.mx-p{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.3rem .8rem;font-size:.85rem;font-weight:600;cursor:pointer;transition:background-color .15s,border-color .15s,color .15s}
+.mx-p small{font-weight:500;color:var(--muted);margin-left:.25rem}
+.mx-p:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.mx-p[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.mx-p[aria-pressed="true"] small{color:inherit;opacity:.85}
+.mx-bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--line);margin-bottom:1rem}
+.mx-bar i{display:block;height:100%;transition:width .35s cubic-bezier(.2,.7,.2,1)}
+.mx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.mx-c{--c:var(--accent);background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:.85rem 1rem 1rem;transition:box-shadow .18s,border-color .18s,transform .15s}
+.mx-c:hover{box-shadow:0 6px 18px color-mix(in srgb,var(--c) 22%,transparent)}
+.mx-c:focus-within{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 25%,transparent)}
+.mx-t{display:flex;align-items:center;gap:.5rem;font-size:.9rem;font-weight:600;color:var(--ink);margin:0 0 .6rem}
+.mx-t .dp{background:var(--c);margin:0}
+.mx-in{display:flex;align-items:baseline;gap:.35rem;margin-bottom:.7rem}
+.mx-in .pct{width:4.6rem;height:2.7rem;font-family:"Bricolage Grotesque",Figtree,system-ui,sans-serif;font-size:1.5rem;font-weight:700;text-align:center;padding:.2rem;border-radius:10px;font-variant-numeric:tabular-nums}
+.mx-in span{font-weight:600;color:var(--muted)}
+.mx-v{border-top:1px dashed var(--line);padding-top:.65rem}
+.mx-g{display:flex;align-items:baseline;gap:.4rem}
+.mx-g b{font-family:"Bricolage Grotesque",Figtree,system-ui,sans-serif;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.mx-g span{color:var(--muted);font-size:.85rem}
+.mx-r{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap;margin-top:.45rem;font-size:.85rem;color:var(--muted)}
+.mx-kg{padding:.15rem .6rem;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--ink);font-weight:500}
+.mx-kg b{font-variant-numeric:tabular-nums}
+.mx-empty{color:var(--muted);font-size:.85rem}
+.mx #mInfo{margin:.8rem 0 0}
+@media (max-width:760px){.mx-grid{grid-template-columns:1fr}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -1173,17 +1216,20 @@ function renderPatient(){
     <div class="row3">
       <div><label for="d_obj">Objetivo</label><select id="d_obj"><option value="">Elegir objetivo</option>${OBJ.map(o=>`<option value="${o.k}" ${draft.objetivo===o.k?"selected":""}>${o.n}</option>`).join("")}</select></div>
       <div><label for="d_act">Actividad física</label><select id="d_act"><option value="">Elegir actividad</option>${ACT.map(a=>`<option value="${a.k}" ${draft.actividad===a.k?"selected":""}>${a.n}</option>`).join("")}</select></div>
-      <div><label for="d_kcal">Kcal diarias</label><input id="d_kcal" type="number" min="0" step="any" inputmode="numeric" placeholder="kcal" title="Se calcula solo, pero puedes escribir las kcal que quieras"></div>
+      <div><label for="d_kcal">Kcal diarias</label><div class="kin"><input id="d_kcal" type="number" min="0" step="any" inputmode="numeric" placeholder="0" title="Se calcula solo, pero puedes escribir las kcal que quieras"><span>kcal</span></div></div>
     </div>
     <div class="meta kinfo" id="kcalInfo"></div>
-    <h3 class="sech">Reparto de macronutrientes (objetivo)</h3>
-    <div class="mrow">
-      <div class="mi"><label for="m_h">Hidratos de carbono (%)</label><input class="pct" id="m_h" type="number" min="0" max="99" step="1" inputmode="numeric"></div>
-      <div class="mi"><label for="m_p">Proteínas (%)</label><input class="pct" id="m_p" type="number" min="0" max="99" step="1" inputmode="numeric"></div>
-      <div class="mi"><label for="m_g">Grasas (%)</label><input class="pct" id="m_g" type="number" min="0" max="99" step="1" inputmode="numeric"></div>
-      <div class="msum" id="mSum"></div>
-    </div>
-    <div class="meta kinfo" id="mInfo"></div>
+    <section class="mx" aria-labelledby="mxT">
+      <div class="mx-h"><h3 id="mxT">Reparto de macronutrientes</h3><div class="msum" id="mSum"></div></div>
+      <div class="mx-pre noprint" id="mxPre" role="group" aria-label="Repartos habituales"></div>
+      <div class="mx-bar" id="mxBar" aria-hidden="true"><i data-k="h"></i><i data-k="p"></i><i data-k="g"></i></div>
+      <div class="mx-grid">
+        <div class="mx-c" data-k="h"><label class="mx-t" for="m_h"><i class="dp"></i>Hidratos de carbono</label><div class="mx-in"><input class="pct" id="m_h" type="number" min="0" max="99" step="1" inputmode="numeric"><span>%</span></div><div class="mx-v" id="mx_h"></div></div>
+        <div class="mx-c" data-k="p"><label class="mx-t" for="m_p"><i class="dp"></i>Proteínas</label><div class="mx-in"><input class="pct" id="m_p" type="number" min="0" max="99" step="1" inputmode="numeric"><span>%</span></div><div class="mx-v" id="mx_p"></div></div>
+        <div class="mx-c" data-k="g"><label class="mx-t" for="m_g"><i class="dp"></i>Grasas</label><div class="mx-in"><input class="pct" id="m_g" type="number" min="0" max="99" step="1" inputmode="numeric"><span>%</span></div><div class="mx-v" id="mx_g"></div></div>
+      </div>
+      <div class="meta kinfo" id="mInfo"></div>
+    </section>
     <div class="lib noprint autolib">
       <div class="newrow" style="align-items:center;flex-wrap:nowrap"><button type="button" class="day" id="autoTab" aria-expanded="false" aria-selected="false">Dieta automática</button><button type="button" class="day" id="svPick" aria-expanded="false" aria-selected="false" aria-label="Añadir una dieta guardada" title="Añadir una dieta guardada como dieta nueva de este paciente" style="font-size:1.15rem;line-height:1;padding:.28rem .8rem">+</button></div>
       <div id="autoPanel" class="autop" hidden></div>
@@ -2199,7 +2245,36 @@ function autoPlan(){
 }
 const autoOpt={mm:false,learn:true};let autoMsg="";
 const hasPlan=()=>draft.meals.some(m=>DAYS.some(d=>cellItems(m.id,d).length));
+const PRESETS=[["Equilibrada",50,20,30],["Más proteína",45,25,30],["Moderada en hidratos",40,30,30],["Alta proteína",30,35,35]];
+const fmt2=n=>(Math.round(n*100)/100).toLocaleString("es-ES");
+function setMacros(h,p,g){
+  const m=draft.macros||(draft.macros={h:50,p:20,g:30});m.h=h;m.p=p;m.g=g;
+  ["h","p","g"].forEach(k=>{const el=$("#m_"+k);if(el)el.value=m[k]});
+  updMacros();autosave();
+}
 function updMacros(){
+  const m=draft.macros||(draft.macros={h:50,p:20,g:30}),sum=m.h+m.p+m.g,T=Number(draft.kcal)||0;
+  const pa=patients.find(x=>x.id===currentId)||{},kg=Number(pa.peso)||0;
+  $("#mSum").textContent="Suma: "+fmt(sum)+" %";$("#mSum").classList.toggle("bad",sum!==100);$("#mSum").classList.toggle("ok",sum===100);
+  const pre=$("#mxPre");
+  if(pre){
+    if(!pre.dataset.built){pre.dataset.built="1";pre.innerHTML=`<span class="mx-pl">Repartos habituales</span>`+PRESETS.map(([n,h,p,g],i)=>`<button type="button" class="mx-p" data-i="${i}" title="${h} % hidratos · ${p} % proteínas · ${g} % grasas">${n} <small>${h}/${p}/${g}</small></button>`).join("");
+      pre.querySelectorAll(".mx-p").forEach(b=>b.onclick=()=>{const q=PRESETS[+b.dataset.i];setMacros(q[1],q[2],q[3])})}
+    pre.querySelectorAll(".mx-p").forEach(b=>{const q=PRESETS[+b.dataset.i];b.setAttribute("aria-pressed",q[1]===m.h&&q[2]===m.p&&q[3]===m.g)});
+  }
+  const bar=$("#mxBar");
+  if(bar)bar.querySelectorAll("i").forEach(i=>{const k=i.dataset.k;i.style.width=(sum>0?m[k]/Math.max(sum,100)*100:0)+"%";i.style.background=MC[k]});
+  const kc={h:4,p:4,g:9};
+  ["h","p","g"].forEach(k=>{
+    const c=document.querySelector('.mx-c[data-k="'+k+'"]');if(c)c.style.setProperty("--c",MC[k]);
+    const el=$("#mx_"+k);if(!el)return;
+    if(!T){el.innerHTML=`<span class="mx-empty">Se calcula al elegir objetivo y actividad</span>`;return}
+    const g=T*m[k]/100/kc[k];
+    el.innerHTML=`<div class="mx-g"><b>${fmt(g)}</b><span>g al día</span></div><div class="mx-r"><span>${fmt(T*m[k]/100)} kcal</span><span class="mx-kg">${kg?`<b>${fmt2(g/kg)}</b> g por kg`:"falta el peso"}</span></div>`;
+  });
+  $("#mInfo").innerHTML=T?(kg?"":"Añade el peso del paciente en «Editar datos» para ver los gramos por kg."):"Elige objetivo y actividad física para calcular las kcal diarias y ver los gramos de cada macronutriente.";
+}
+function updMacrosOld(){
   const m=draft.macros||(draft.macros={h:50,p:20,g:30}),sum=m.h+m.p+m.g,T=Number(draft.kcal)||0;
   $("#mSum").textContent="Suma: "+fmt(sum)+" %";$("#mSum").classList.toggle("bad",sum!==100);$("#mSum").classList.toggle("ok",sum===100);
   $("#mInfo").innerHTML=T?`OBJETIVO DIARIO: HIDRATOS <b>${fmt(T*m.h/400)} G</b> (<b>${fmt(T*m.h/100)} KCAL</b>) · PROTEÍNAS <b>${fmt(T*m.p/400)} G</b> (<b>${fmt(T*m.p/100)} KCAL</b>) · GRASAS <b>${fmt(T*m.g/900)} G</b> (<b>${fmt(T*m.g/100)} KCAL</b>)`:"Elige objetivo y actividad física para calcular las kcal diarias y ver los gramos de cada macronutriente.";
