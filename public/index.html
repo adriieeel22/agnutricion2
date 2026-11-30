@@ -654,6 +654,16 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .mx-hd:hover,.mx-hd.on{transform:scale(1.12);box-shadow:0 4px 12px color-mix(in srgb,var(--accent-text) 40%,transparent)}
 .mx-hd:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
 .mx-hint{margin:.1rem 0 .95rem;font-size:.8rem;color:var(--muted)}
+/* tiradores integrados en la barra */
+.mx-bw{padding:8px 0}
+.mx-bw .mx-bar{height:16px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 8%,transparent)}
+.mx-bar i+i{box-shadow:inset 2px 0 0 var(--surface)}
+.mx-hd{width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:0;background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 14%,transparent),0 3px 8px rgba(0,0,0,.18);cursor:grab}
+.mx-hd::before{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--accent-text);box-shadow:none;opacity:1;width:auto;margin:0;top:7px;bottom:7px;left:7px}
+.mx-hd::after{display:none}
+.mx-hd:hover,.mx-hd.on{transform:scale(1.1);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-text) 35%,transparent),0 4px 12px rgba(0,0,0,.22)}
+.mx-hd.on{cursor:grabbing}
+.mx-hd:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 65%,transparent);outline-offset:3px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
