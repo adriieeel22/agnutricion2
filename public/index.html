@@ -646,6 +646,14 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .mx #mInfo{margin:.8rem 0 0}
 @media (max-width:760px){.mx-grid{grid-template-columns:1fr}}
 :root{--mc-h:hsl(calc(var(--h,158) + 0) 52% 46%);--mc-p:hsl(calc(var(--h,158) + 120) 50% 52%);--mc-g:hsl(calc(var(--h,158) + 240) 52% 56%)}
+.mx-bw{position:relative;margin-bottom:.35rem;padding:6px 0;touch-action:none}
+.mx-bw .mx-bar{margin-bottom:0;height:14px}
+.mx-hd{position:absolute;top:50%;width:22px;height:30px;margin:-15px 0 0 -11px;padding:0;border:2px solid var(--accent-text);border-radius:8px;background:var(--surface);box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:ew-resize;touch-action:none;transition:box-shadow .15s,transform .15s}
+.mx-hd::before{content:"";position:absolute;left:50%;top:7px;bottom:7px;width:2px;margin-left:-1px;border-radius:2px;background:var(--accent-text);box-shadow:-4px 0 0 var(--accent-text),4px 0 0 var(--accent-text);opacity:.0}
+.mx-hd::after{content:"";position:absolute;left:50%;top:7px;bottom:7px;width:2px;margin-left:-1px;border-radius:2px;background:var(--accent-text)}
+.mx-hd:hover,.mx-hd.on{transform:scale(1.12);box-shadow:0 4px 12px color-mix(in srgb,var(--accent-text) 40%,transparent)}
+.mx-hd:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:2px}
+.mx-hint{margin:.1rem 0 .95rem;font-size:.8rem;color:var(--muted)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -1231,7 +1239,7 @@ function renderPatient(){
     <section class="mx" aria-labelledby="mxT">
       <div class="mx-h"><h3 id="mxT">Reparto de macronutrientes</h3><div class="msum" id="mSum"></div></div>
       <div class="mx-pre noprint" id="mxPre" role="group" aria-label="Repartos habituales"></div>
-      <div class="mx-bar" id="mxBar" aria-hidden="true"><i data-k="h"></i><i data-k="p"></i><i data-k="g"></i></div>
+      <div class="mx-bw" id="mxBw"><div class="mx-bar" id="mxBar" aria-hidden="true"><i data-k="h"></i><i data-k="p"></i><i data-k="g"></i></div></div><p class="mx-hint noprint">Arrastra los tiradores de la barra o escribe un porcentaje: los otros dos se ajustan solos hasta sumar 100 %.</p>
       <div class="mx-grid">
         <div class="mx-c" data-k="h"><label class="mx-t" for="m_h"><i class="dp"></i>Hidratos de carbono</label><div class="mx-in"><input class="pct" id="m_h" type="number" min="0" max="99" step="1" inputmode="numeric"><span>%</span></div><div class="mx-v" id="mx_h"></div></div>
         <div class="mx-c" data-k="p"><label class="mx-t" for="m_p"><i class="dp"></i>Proteínas</label><div class="mx-in"><input class="pct" id="m_p" type="number" min="0" max="99" step="1" inputmode="numeric"><span>%</span></div><div class="mx-v" id="mx_p"></div></div>
@@ -2261,6 +2269,52 @@ function setMacros(h,p,g){
   ["h","p","g"].forEach(k=>{const el=$("#m_"+k);if(el)el.value=m[k]});
   updMacros();autosave();
 }
+function mxNorm(m){
+  const s=m.h+m.p+m.g;if(s===100)return;
+  if(s<=0){m.h=50;m.p=20;m.g=30;return}
+  m.h=Math.round(m.h/s*100);m.p=Math.round(m.p/s*100);m.g=100-m.h-m.p;
+}
+function mxBalance(k,v){
+  const m=draft.macros||(draft.macros={h:50,p:20,g:30});
+  v=Math.max(0,Math.min(100,Math.round(v)));
+  const o=["h","p","g"].filter(x=>x!==k),rest=100-v,so=m[o[0]]+m[o[1]];
+  m[k]=v;
+  m[o[0]]=so>0?Math.round(rest*m[o[0]]/so):Math.round(rest/2);
+  m[o[1]]=rest-m[o[0]];
+  setMacros(m.h,m.p,m.g);
+}
+function mxHandles(m){
+  const bw=$("#mxBw");if(!bw)return;
+  if(!bw.dataset.built){
+    bw.dataset.built="1";
+    [0,1].forEach(i=>{
+      const b=document.createElement("button");b.type="button";b.className="mx-hd noprint";b.dataset.i=i;b.setAttribute("role","slider");
+      b.setAttribute("aria-label",i?"Límite entre proteínas y grasas":"Límite entre hidratos y proteínas");
+      b.setAttribute("aria-valuemin","0");b.setAttribute("aria-valuemax","100");
+      const set=pos=>{
+        const d=draft.macros;mxNorm(d);pos=Math.round(pos);
+        if(!i){const t=d.h+d.p,h=Math.max(0,Math.min(t,pos));setMacros(h,t-h,d.g)}
+        else{const p=Math.max(0,Math.min(100-d.h,pos-d.h));setMacros(d.h,p,100-d.h-p)}
+      };
+      const at=e=>{const r=bw.getBoundingClientRect();return(e.clientX-r.left)/r.width*100};
+      b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add("on");b._d=1});
+      b.addEventListener("pointermove",e=>{if(b._d)set(at(e))});
+      const end=()=>{b._d=0;b.classList.remove("on")};
+      b.addEventListener("pointerup",end);b.addEventListener("pointercancel",end);
+      b.addEventListener("keydown",e=>{
+        const st=e.shiftKey?5:1,d=draft.macros;mxNorm(d);const cur=i?d.h+d.p:d.h;
+        if(e.key==="ArrowLeft"||e.key==="ArrowDown"){e.preventDefault();set(cur-st)}
+        else if(e.key==="ArrowRight"||e.key==="ArrowUp"){e.preventDefault();set(cur+st)}
+      });
+      bw.appendChild(b);
+    });
+    ["h","p","g"].forEach(k=>{const el=$("#m_"+k);if(el)el.addEventListener("change",()=>{if(el.value!=="")mxBalance(k,num(el.value));else updMacros()})});
+  }
+  const hs=bw.querySelectorAll(".mx-hd"),t=m.h+m.p+m.g,sc=t>0?100/Math.max(t,100):0;
+  hs[0].style.left=(m.h*sc)+"%";hs[1].style.left=((m.h+m.p)*sc)+"%";
+  hs[0].setAttribute("aria-valuenow",m.h);hs[0].setAttribute("aria-valuetext","Hidratos "+m.h+" %, proteínas "+m.p+" %");
+  hs[1].setAttribute("aria-valuenow",m.h+m.p);hs[1].setAttribute("aria-valuetext","Proteínas "+m.p+" %, grasas "+m.g+" %");
+}
 function updMacros(){
   const m=draft.macros||(draft.macros={h:50,p:20,g:30}),sum=m.h+m.p+m.g,T=Number(draft.kcal)||0;
   const pa=patients.find(x=>x.id===currentId)||{},kg=Number(pa.peso)||0;
@@ -2273,6 +2327,7 @@ function updMacros(){
   }
   const bar=$("#mxBar");
   if(bar)bar.querySelectorAll("i").forEach(i=>{const k=i.dataset.k;i.style.width=(sum>0?m[k]/Math.max(sum,100)*100:0)+"%";i.style.background=MC[k]});
+  mxHandles(m);
   const kc={h:4,p:4,g:9};
   ["h","p","g"].forEach(k=>{
     const c=document.querySelector('.mx-c[data-k="'+k+'"]');if(c)c.style.setProperty("--c",MC[k]);
