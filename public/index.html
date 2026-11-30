@@ -645,6 +645,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .mx-empty{color:var(--muted);font-size:.85rem}
 .mx #mInfo{margin:.8rem 0 0}
 @media (max-width:760px){.mx-grid{grid-template-columns:1fr}}
+:root{--mc-h:hsl(calc(var(--h,158) + 0) 52% 46%);--mc-p:hsl(calc(var(--h,158) + 120) 50% 52%);--mc-g:hsl(calc(var(--h,158) + 240) 52% 56%)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -964,7 +965,7 @@ const effIng=it=>{const pl=plato(it.id);return pl?effIngOf(pl.ing,it.ov):[]};
 const platoMEff=it=>{const pl=plato(it.id);if(!pl)return Z;return hasOv(it)?effIng(it).reduce((t,i)=>add(t,foodM(food(i.id),i.g)),Z):platoM(pl)};
 const itemM=it=>{const q=it.q||0;if(it.t==="a"){const f=food(it.id);return f?foodM(f,q):(it.s?sc(it.s,q/100):Z)}const pl=plato(it.id);return pl?sc(platoMEff(it),q):(it.s?sc(it.s,q):Z)};
 const macroHtml=m=>`<div class="mac"><b>${fmt(m.k)} kcal</b><span>Prot ${fmt(m.p)} g</span><span>Gras ${fmt(m.g)} g</span><span>Hidr ${fmt(m.h)} g</span></div>`;
-const MC={h:"#f59e0b",p:"#2563eb",g:"#7c3aed"};
+const MC={h:"var(--mc-h)",p:"var(--mc-p)",g:"var(--mc-g)"};
 function donut(m,size,center){
   const kh=m.h*4,kp=m.p*4,kg=m.g*9,s=kh+kp+kg;
   let arcs=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="6"/>`;
