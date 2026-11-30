@@ -582,6 +582,26 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .plan tfoot th,.plan tfoot td{background:var(--soft);border-top:2px solid var(--line);border-bottom:0}
 .plan tfoot th{padding-left:1.1rem;box-shadow:1px 0 0 var(--line)}
 .plan td.tot{padding:.8rem .5rem}
+/* ===== Tabla de la dieta: sin botones "+", clic en cualquier parte de la celda y más color del tema ===== */
+.addrow{display:none}
+.plan td.cell{cursor:pointer;background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.plan td.cell:nth-child(n+7){background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.plan td.cell:hover{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+.plan td.over{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.plan thead th{background:color-mix(in srgb,var(--accent) 20%,var(--surface));border-bottom-color:var(--accent)}
+.plan thead th:first-child{color:var(--accent-text)}
+.plan tbody th{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.plan tfoot th,.plan tfoot td{background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-top-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.cc{background:var(--surface);border-left-color:color-mix(in srgb,var(--accent) 35%,var(--line));box-shadow:0 1px 0 color-mix(in srgb,var(--accent) 14%,transparent)}
+.cc.p{border-left-color:var(--accent)}
+.cc:hover{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
+.plan td .sub{background:color-mix(in srgb,var(--accent) 17%,var(--surface))}
+.plan td.cell:hover .sub{background:color-mix(in srgb,var(--accent) 24%,var(--surface))}
+.plan td .sub .mac b,.plan tbody th .mac b{color:var(--accent-text)}
+.mdel{color:var(--accent-text)}
+.mdel:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.tw{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+.plan th,.plan td{border-bottom-color:color-mix(in srgb,var(--accent) 22%,var(--line));border-right-color:color-mix(in srgb,var(--accent) 22%,var(--line))}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
