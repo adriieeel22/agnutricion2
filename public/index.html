@@ -678,6 +678,11 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .itIng .igadd{display:flex}
 .itIng .irow{grid-template-columns:1fr 96px auto 4.4rem}.itIng .irow .igx{margin-left:0;justify-self:start}
 .itIng .irow.gone .igx{justify-self:stretch}
+.unitseg{display:inline-flex;margin-top:.45rem;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.unitseg button{border:0;background:none;padding:.28rem .9rem;border-radius:999px;font-weight:600;font-size:.88rem;cursor:pointer;color:var(--muted);transition:background-color .15s,color .15s}
+.unitseg button:hover{color:var(--ink)}
+.unitseg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+#sp_u{width:auto;min-width:6.4rem}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -713,7 +718,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
   <form method="dialog">
     <h2 id="itTitle"></h2>
     <div id="itNameWrap" hidden><label for="itName">Nombre del plato en esta dieta</label><input id="itName" autocomplete="off" placeholder="Nombre del plato"><div class="meta" id="itNameHint"></div></div>
-    <div><label for="itQty" id="itQtyL">Cantidad</label><input id="itQty" type="number" min="0" step="any"></div>
+    <div><label for="itQty" id="itQtyL">Cantidad</label><input id="itQty" type="number" min="0" step="any"><div class="unitseg" id="itUnitWrap" hidden role="group" aria-label="Unidad de la cantidad"><button type="button" data-u="r" aria-pressed="true">Raciones</button><button type="button" data-u="g" aria-pressed="false">Gramos</button></div><div class="meta" id="itUnitHint"></div></div>
     <div id="itRacWrap"><label for="itRac" id="itRacL">Ración sin pesar (opcional)</label><input id="itRac"></div>
     <label class="chk" id="itViWrap" hidden><input type="checkbox" id="itVi">Mostrar los ingredientes de este plato en la dieta descargada</label>
     <div id="itDet"></div>
@@ -736,7 +741,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
     <div class="days" role="tablist"><button type="button" class="day" role="tab" data-at="alimentos">Alimento</button><button type="button" class="day" role="tab" data-at="platos">Plato</button></div>
     <input id="addQ" type="search" placeholder="Buscar" aria-label="Buscar" autocomplete="off">
     <div class="alist" id="addList"></div>
-    <div><label for="addQty" id="addQtyL">Peso (gramos)</label><input id="addQty" type="number" min="0" step="any"></div>
+    <div><label for="addQty" id="addQtyL">Peso (gramos)</label><input id="addQty" type="number" min="0" step="any"><div class="unitseg" id="addUnitWrap" hidden role="group" aria-label="Unidad de la cantidad"><button type="button" data-u="r" aria-pressed="true">Raciones</button><button type="button" data-u="g" aria-pressed="false">Gramos</button></div><div class="meta" id="addUnitHint"></div></div>
     <div id="addRacWrap"><label for="addRac" id="addRacL">Ración sin pesar (opcional)</label><input id="addRac"></div>
     <div class="err" id="addErr" role="alert"></div>
     <div style="display:flex;gap:.6rem;justify-content:flex-end"><button type="button" class="btn ghost" id="addCancel">Cancelar</button><button class="btn">Añadir</button></div>
@@ -805,7 +810,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
     <div><label for="pd_n">Nombre del plato</label><input id="pd_n"></div>
     <div><label>Ingredientes y gramos</label><div id="ing"></div><button type="button" class="btn ghost sm" id="ingAdd">Añadir ingrediente</button></div>
     <div><label for="sp_q">Añadir un plato ya hecho</label>
-      <div class="subp"><div class="ac"><input id="sp_q" placeholder="Escribe para buscar un plato" autocomplete="off" aria-label="Plato ya hecho"><div class="aclist" id="sp_list" hidden></div></div><input id="sp_r" type="number" min="0" step="any" aria-label="Raciones del plato añadido" placeholder="Raciones"><button type="button" class="btn ghost sm" id="sp_add">Añadir</button></div>
+      <div class="subp"><div class="ac"><input id="sp_q" placeholder="Escribe para buscar un plato" autocomplete="off" aria-label="Plato ya hecho"><div class="aclist" id="sp_list" hidden></div></div><input id="sp_r" type="number" min="0" step="any" aria-label="Cantidad del plato añadido" placeholder="Cantidad"><select id="sp_u" aria-label="Unidad"><option value="r">raciones</option><option value="g">gramos</option></select><button type="button" class="btn ghost sm" id="sp_add">Añadir</button></div>
       <p class="meta" style="margin:.3rem 0 0">Se suman sus ingredientes, multiplicados por las raciones que indiques, a la lista de arriba.</p></div>
     <div id="sp_subs"></div>
     <div><label>Total del plato</label><div id="ptot"></div></div>
@@ -1026,6 +1031,12 @@ const food=id=>db.alimentos.find(x=>x.id===id);
 const plato=id=>db.platos.find(x=>x.id===id);
 const foodM=(f,g)=>f?sc({k:f.k,p:f.p,g:f.g,h:f.h},g/100):Z;
 const platoM=pl=>pl.ing.reduce((t,i)=>add(t,foodM(food(i.id),i.g)),Z);
+const pesoPl=pl=>pl.ing.reduce((t,i)=>t+(+i.g||0),0);
+const pesoRac=it=>effIng(it).reduce((t,x)=>t+(+x.g||0),0);
+function keepQ(it){if(it&&it.t==="p"&&it.u==="g"&&plato(it.id)){const w=pesoRac(it);if(w>0)it.qg=Math.round(it.q*w*10)/10}}
+function syncQg(it){if(it&&it.t==="p"&&it.u==="g"&&it.qg>0&&plato(it.id)){const w=pesoRac(it);if(w>0)it.q=Math.round(it.qg/w*10000)/10000}}
+const rTxt=it=>(it.r&&it.r.trim())||(it.t==="p"&&it.qg>0?fmt(it.qg)+" g":"");
+
 const effIngOf=(ings,ov)=>{ov=ov||{};const seen={},base=new Set(ings.map(x=>x.id));const r=ings.map(x=>{if(ov[x.id]!=null){if(seen[x.id])return{id:x.id,g:0};seen[x.id]=1;return{id:x.id,g:+ov[x.id]||0}}return{id:x.id,g:x.g}});Object.keys(ov).forEach(id=>{if(!base.has(id))r.push({id,g:+ov[id]||0})});return r};
 const hasOv=it=>!!it.ov&&Object.keys(it.ov).length>0;
 const effIng=it=>{const pl=plato(it.id);return pl?effIngOf(pl.ing,it.ov):[]};
@@ -1086,7 +1097,7 @@ $("#fForm").addEventListener("submit",()=>{
 
 function openPlato(id){pEdit=id||null;const p=id?plato(id):null;
   $("#pdTitle").textContent=id?"Editar plato":"Nuevo plato";$("#pd_n").value=p?p.n:"";$("#pd_m").value=p?(p.metodo||""):"";setMoms("#pd_moms",p?p.mom:[]);$("#pd_ver").checked=!!(p&&p.verIng);$("#pErr").textContent="";
-  spSel=null;$("#sp_q").value="";$("#sp_r").value=1;
+  spSel=null;$("#sp_q").value="";$("#sp_r").value=$("#sp_u").value==="g"?100:1;
   pSubs=p&&p.subs?p.subs.map(x=>({...x})):[];
   pIng=p?p.ing.map(i=>({id:i.id,g:i.g})):[{id:"",g:100}];renderIng();renderSubs();$("#pdlg").showModal()}
 function updTot(){$("#ptot").innerHTML=macroHtml(pIng.reduce((t,r)=>add(t,foodM(food(r.id),r.g)),Z))}
@@ -1122,7 +1133,7 @@ function renderSubs(){
   const box=$("#sp_subs");if(!box)return;
   box.innerHTML=pSubs.length?`<label>Platos ya hechos incluidos</label>`+pSubs.map(sb=>{
     const pl=plato(sb.id),nm=(pl||sb).n,mt=(pl&&pl.metodo)||sb.metodo||"";
-    return `<div class="subitem"><div class="si-h"><b>${esc(nm)}</b><span class="meta">${fmt(sb.r)} ${sb.r===1?"ración":"raciones"}</span><button type="button" class="x" data-sub="${esc(sb.id)}" title="Quitar este plato y sus ingredientes" aria-label="Quitar ${esc(nm)}">×</button></div><div class="meta pre"><b>Método de preparación:</b> ${mt?esc(mt):"Sin método registrado."}</div></div>`}).join(""):"";
+    return `<div class="subitem"><div class="si-h"><b>${esc(nm)}</b><span class="meta">${fmt(sb.r)} ${sb.r===1?"ración":"raciones"}${pl&&pesoPl(pl)>0?" · "+fmt(Math.round(sb.r*pesoPl(pl)))+" g":""}</span><button type="button" class="x" data-sub="${esc(sb.id)}" title="Quitar este plato y sus ingredientes" aria-label="Quitar ${esc(nm)}">×</button></div><div class="meta pre"><b>Método de preparación:</b> ${mt?esc(mt):"Sin método registrado."}</div></div>`}).join(""):"";
   box.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>removeSub(b.dataset.sub));
 }
 function removeSub(id){
@@ -1146,8 +1157,9 @@ $("#sp_q").onfocus=showSp;
 $("#sp_q").onblur=()=>{$("#sp_list").hidden=true};
 $("#sp_add").onclick=()=>{
   if(!spSel){const ex=db.platos.find(x=>x.id!==pEdit&&norm(x.n)===norm($("#sp_q").value.trim()));if(ex)spSel=ex}
-  const r=num($("#sp_r").value);
-  if(!spSel||!(r>0)){$("#pErr").textContent="Elige un plato de la lista e indica cuántas raciones necesitas.";return}
+  let r=num($("#sp_r").value);
+  if(!spSel||!(r>0)){$("#pErr").textContent="Elige un plato de la lista e indica cuántas raciones o gramos necesitas.";return}
+  if($("#sp_u").value==="g"){const w=pesoPl(spSel);if(!(w>0)){$("#pErr").textContent="Ese plato no tiene ingredientes con peso.";return}r=Math.round(r/w*10000)/10000}
   $("#pErr").textContent="";
   pIng=pIng.filter(x=>x.id||(x.txt&&x.txt.trim()));
   let perdidos=0;
@@ -1157,7 +1169,7 @@ $("#sp_add").onclick=()=>{
     if(row)row.g=Math.round((row.g+g)*100)/100;else pIng.push({id:i.id,g});
   });
   const ex2=pSubs.find(x=>x.id===spSel.id);if(ex2)ex2.r=Math.round((ex2.r+r)*100)/100;else pSubs.push({id:spSel.id,n:spSel.n,r,metodo:spSel.metodo||""});
-  const nombre=spSel.n;spSel=null;$("#sp_q").value="";$("#sp_r").value=1;
+  const nombre=spSel.n;spSel=null;$("#sp_q").value="";$("#sp_r").value=$("#sp_u").value==="g"?100:1;
   renderIng();renderSubs();toast(perdidos?"Añadido «"+nombre+"» (algún ingrediente ya no existe)":"Ingredientes de «"+nombre+"» añadidos");
 };
 $("#pCancel").onclick=()=>$("#pdlg").close();
@@ -1352,7 +1364,7 @@ function buildPrint(p,opt={d:true,r:true,i:true}){
   const item=it=>{
     if(it.t==="a")return `<div class="pi"><b>${esc(it.n)}</b>: ${it.r&&it.r.trim()?esc(it.r.trim()):fmt(it.q)+" g"}</div>`;
     const pl=plato(it.id);
-    const rt=it.r&&it.r.trim();let h=`<div class="pi"><b>${esc(it.n)}</b>${rt?": "+esc(rt):""}`;
+    const rt=rTxt(it);let h=`<div class="pi"><b>${esc(it.n)}</b>${rt?": "+esc(rt):""}`;
     if(showIng(pl,it))h+=`<ul>${effIng(it).filter(x=>x.g>0).map(x=>`<li>${esc(fname(x.id))}: ${fmt(x.g*it.q)} g</li>`).join("")}</ul>`;
     return h+`</div>`;
   };
@@ -1553,7 +1565,7 @@ function buildDietPdf(J,p,opt){
       cellItems(m.id,day).forEach((it,idx)=>{
         if(idx){rows.push({k:"gap",h:D.GAP});h+=D.GAP}
         d0.setFont("helvetica","bold");d0.setFontSize(D.FN);
-        const rt=it.r&&it.r.trim(),title=it.t==="a"?`${it.n}: ${rt?rt:fmt(it.q)+" g"}`:it.n+(rt?": "+rt:"");
+        const rt=rTxt(it),title=it.t==="a"?`${it.n}: ${rt?rt:fmt(it.q)+" g"}`:it.n+(rt?": "+rt:"");
         d0.splitTextToSize(PDF_T(title),CW).forEach(t=>{rows.push({k:"n",t,h:D.NH,p:it.t==="p"});h+=D.NH});
         const pl=it.t==="p"?plato(it.id):null;
         if(showIng(pl,it)){
@@ -1713,7 +1725,7 @@ function buildMobilePdf(J,p){
       const rows=[];let h=3*k+FT*PT*LH+2*k;
       its.forEach((it,ix)=>{
         if(ix){rows.push({k:"gap",h:1.8*k});h+=1.8*k}
-        const rt=it.r&&it.r.trim(),title=it.t==="a"?`${it.n}: ${rt?rt:fmt(it.q)+" g"}`:it.n+(rt?": "+rt:"");
+        const rt=rTxt(it),title=it.t==="a"?`${it.n}: ${rt?rt:fmt(it.q)+" g"}`:it.n+(rt?": "+rt:"");
         doc.setFont("helvetica","bold");doc.setFontSize(FN);
         doc.splitTextToSize(PDF_T(title),IW).forEach(t=>{const hh=FN*PT*LH;rows.push({k:"n",t,p:it.t==="p",h:hh});h+=hh});
         const pl=it.t==="p"?plato(it.id):null;
@@ -1896,7 +1908,7 @@ function renderSavedDetail(id){
   const itemTxt=it=>{
     if(it.t==="a")return `${esc(it.n)}: ${fmt(it.q)} g${it.r&&it.r.trim()?` (${esc(it.r.trim())})`:""}`;
     const x=pl.find(y=>y.id===it.id);
-    return `<b>${esc(it.n)}</b>: ${fmt(it.q)} ${it.q===1?"ración":"raciones"}${it.r&&it.r.trim()?` (${esc(it.r.trim())})`:""}${x?`<ul class="sci">${effIngOf(x.ing,it.ov).filter(i=>i.g>0).map(i=>`<li>${esc(fname(i.id))}: ${fmt(i.g*(it.q||0))} g</li>`).join("")}</ul>`:""}`;
+    return `<b>${esc(it.n)}</b>: ${it.u==="g"&&it.qg>0?fmt(it.qg)+" g":fmt(it.q)+" "+(it.q===1?"ración":"raciones")}${it.r&&it.r.trim()?` (${esc(it.r.trim())})`:""}${x?`<ul class="sci">${effIngOf(x.ing,it.ov).filter(i=>i.g>0).map(i=>`<li>${esc(fname(i.id))}: ${fmt(i.g*(it.q||0))} g</li>`).join("")}</ul>`:""}`;
   };
   const pidv=sv.pid||sv.id,exists=patients.find(x=>x.id===pidv);
   $("#main").innerHTML=`
@@ -2557,11 +2569,11 @@ function renderLib(){
   if(autoOpen)renderAuto();
 }
 
-function addToCell(mealId,day,it,tab,qty,rac){
+function addToCell(mealId,day,it,tab,qty,rac,ex){
   const isP=tab==="platos",q0=qty!=null?qty:libQty[tab],q=q0>0?q0:(isP?1:100);
   const snap=isP?platoM(it):{k:it.k,p:it.p,g:it.g,h:it.h};
   const m=draft.plan[mealId]||(draft.plan[mealId]={});
-  (m[day]||(m[day]=[])).push({t:isP?"p":"a",id:it.id,n:it.n,q,s:snap,r:rac||""});
+  (m[day]||(m[day]=[])).push({t:isP?"p":"a",id:it.id,n:it.n,q,s:snap,r:rac||"",...(ex||{})});
   renderTable();autosave();
 }
 function moveItem(s0,m,d){
@@ -2574,6 +2586,7 @@ const cellItems=(mid,d)=>(draft.plan[mid]||{})[d]||[];
 const cellTotal=(mid,d)=>cellItems(mid,d).reduce((t,it)=>add(t,itemM(it)),Z);
 function updWeek(){updSide()}
 function renderTable(){
+  draft.meals.forEach(m=>DAYS.forEach(d=>cellItems(m.id,d).forEach(syncQg)));
   updWeek();
   if(!draft.meals.length){$("#tbl").innerHTML=`<div class="empty">No hay comidas. Añade una con el campo de abajo.</div>`;return}
   const dayTot=d=>draft.meals.reduce((t,m)=>add(t,cellTotal(m.id,d)),Z);
@@ -2582,7 +2595,7 @@ function renderTable(){
     draft.meals.map(m=>`<tr><th scope="row"><button class="mealbtn" data-m="${m.id}" title="Añadir otra comida, renombrar o eliminar">${esc(m.name)}</button><div class="avg"><small>Media diaria</small>${macroHtml(avg(m.id))}</div><div class="mdelrow noprint"><button class="mdel" data-m="${m.id}" title="Eliminar la comida entera" aria-label="Eliminar la comida entera"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div></th>${
       DAYS.map(d=>{const its=cellItems(m.id,d);return `<td class="cell" data-m="${m.id}" data-d="${d}"><div class="celltop noprint"><button class="cdel" ${its.length?"":"disabled"} data-m="${m.id}" data-d="${d}" title="Eliminar esta comida del día" aria-label="Eliminar esta comida del día"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></div>${its.map((it,i)=>{
         const ok=it.t==="a"?food(it.id):plato(it.id),at=`data-m="${m.id}" data-d="${d}" data-i="${i}"`;
-        return `<div class="cc ${it.t}" draggable="true" ${at}><span class="nm" role="button" tabindex="0" ${at} title="Ver detalle">${esc(it.n)}${ok?"":" (eliminado)"}${it.t==="a"?`<span class="rac">: ${it.r&&it.r.trim()?esc(it.r.trim()):fmt(it.q)+" g"}</span>`:(it.r&&it.r.trim()?`<span class="rac">: ${esc(it.r.trim())}</span>`:"")}${hasOv(it)?`<span class="rac" title="Gramos de ingredientes ajustados para esta comida">&nbsp;✎</span>`:""}</span></div>`}).join("")}${its.length?`<div class="sub">${macroHtml(cellTotal(m.id,d))}</div>`:""}<div class="addrow noprint"><button class="addb" data-m="${m.id}" data-d="${d}" title="Añadir alimento o plato" aria-label="Añadir alimento o plato">+</button></div></td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><th scope="row">Total del día</th>${DAYS.map(d=>{const t=dayTot(d);return `<td class="tot">${donut(t,84,t.k>0?fmt(t.k):"")}${macroPct(t)}</td>`}).join("")}</tr></tfoot></table>`;
+        return `<div class="cc ${it.t}" draggable="true" ${at}><span class="nm" role="button" tabindex="0" ${at} title="Ver detalle">${esc(it.n)}${ok?"":" (eliminado)"}${it.t==="a"?`<span class="rac">: ${it.r&&it.r.trim()?esc(it.r.trim()):fmt(it.q)+" g"}</span>`:(rTxt(it)?`<span class="rac">: ${esc(rTxt(it))}</span>`:"")}${hasOv(it)?`<span class="rac" title="Gramos de ingredientes ajustados para esta comida">&nbsp;✎</span>`:""}</span></div>`}).join("")}${its.length?`<div class="sub">${macroHtml(cellTotal(m.id,d))}</div>`:""}<div class="addrow noprint"><button class="addb" data-m="${m.id}" data-d="${d}" title="Añadir alimento o plato" aria-label="Añadir alimento o plato">+</button></div></td>`}).join("")}</tr>`).join("")}</tbody><tfoot><tr><th scope="row">Total del día</th>${DAYS.map(d=>{const t=dayTot(d);return `<td class="tot">${donut(t,84,t.k>0?fmt(t.k):"")}${macroPct(t)}</td>`}).join("")}</tr></tfoot></table>`;
   document.querySelectorAll(".mealbtn").forEach(b=>b.onclick=()=>openMeal(b.dataset.m));
   document.querySelectorAll(".mdel").forEach(b=>{let armed=false,tm;const ic=b.innerHTML;
     b.onclick=e=>{e.stopPropagation();
@@ -2619,7 +2632,7 @@ function drawIngs(it,pl){
   box.innerHTML=`<div class="meta" style="margin-bottom:.3rem">Ingredientes de esta comida: puedes cambiar gramos, quitar o añadir. Los cambios salen en la dieta descargada y no modifican el plato de la base de datos.</div>${rows}
   <div class="igadd"><input id="igName" list="igList" placeholder="Añadir ingrediente (busca por nombre)" autocomplete="off" aria-label="Ingrediente que quieres añadir"><datalist id="igList">${opts}</datalist><input id="igG" type="number" min="0" step="any" value="50" aria-label="Gramos del ingrediente añadido"><span class="meta">g</span><button type="button" class="btn sm" id="igAdd">Añadir</button></div>
   <button type="button" class="btn ghost sm" id="igReset" style="margin-top:.4rem" ${hasOv(it)?"":"hidden"}>Volver a los ingredientes del plato</button>`;
-  const upd=()=>{if(it.ov&&!Object.keys(it.ov).length)delete it.ov;renderItDet(true);renderTable();autosave()};
+  const upd=()=>{if(it.ov&&!Object.keys(it.ov).length)delete it.ov;keepQ(it);setItUnit(it);renderItDet(true);renderTable();autosave()};
   const redraw=()=>{drawIngs(it,pl);upd()};
   box.querySelectorAll("input[data-id]").forEach(inp=>inp.oninput=()=>{
     const id=inp.dataset.id,g0=grp.find(x=>x.id===id),per=Math.round(num(inp.value)/q*10000)/10000;
@@ -2656,7 +2669,7 @@ function renderItDet(keep){
 }
 function openItem(m,d,i){
   itCtx={m,d,i};const it=cellItems(m,d)[i];if(!it)return;itCtx.ref=it;
-  $("#itTitle").textContent=it.n;$("#itQtyL").textContent=it.t==="a"?"Peso (gramos)":"Raciones";$("#itQty").value=it.q;$("#itRacWrap").hidden=false;$("#itRacL").textContent=it.t==="p"?"Lo que verá el paciente, en lugar de las raciones (opcional)":"Ración sin pesar (opcional)";$("#itRac").placeholder=it.t==="p"?"Ej.: 1 bol pequeño":"";$("#itRac").value=it.r||"";
+  $("#itTitle").textContent=it.n;$("#itQtyL").textContent=it.t==="a"?"Peso (gramos)":"Raciones";$("#itQty").value=it.q;$("#itRacWrap").hidden=false;$("#itRacL").textContent=it.t==="p"?"Lo que verá el paciente, en lugar de las raciones (opcional)":"Ración sin pesar (opcional)";$("#itRac").placeholder=it.t==="p"?"Ej.: 1 bol pequeño":"";$("#itRac").value=it.r||"";setItUnit(it);
   {const pn=it.t==="p"?plato(it.id):null;$("#itNameWrap").hidden=!pn;$("#itMxWrap").hidden=!pn;if(pn){$("#itMx").value=it.mx||"";$("#itName").value=it.n||pn.n;$("#itNameHint").textContent="Si cambias el nombre se crea un plato nuevo en la base de datos, con los ingredientes y el método de esta comida. El plato original no se modifica."}}
   {const pl0=it.t==="p"?plato(it.id):null;$("#itViWrap").hidden=!pl0;if(pl0)$("#itVi").checked=showIng(pl0,it)}
   renderItDet();$("#itemdlg").showModal();
@@ -2682,7 +2695,26 @@ function commitItName(){
 }
 $("#itName").addEventListener("change",commitItName);
 $("#itemdlg").addEventListener("close",()=>{commitItName();if(bakeItem(false)){renderTable();autosave()}});
-$("#itQty").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.q=num(e.target.value);renderItDet();renderTable();autosave()};
+function itUnitHint(it){
+  const pl=it.t==="p"?plato(it.id):null,h=$("#itUnitHint");if(!pl){h.textContent="";return}
+  const w=pesoRac(it);
+  h.textContent=w>0?"1 ración = "+fmt(Math.round(w))+" g"+(it.u==="g"?" · "+fmt(it.q)+" raciones":" · "+fmt(Math.round(it.q*w))+" g en total"):"";
+}
+function setItUnit(it){
+  const pl=it.t==="p"?plato(it.id):null,wrap=$("#itUnitWrap");wrap.hidden=!pl;if(!pl)return;
+  const g=it.u==="g";
+  wrap.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.u===(g?"g":"r")));
+  $("#itQtyL").textContent=g?"Peso del plato (gramos)":"Raciones";
+  $("#itQty").value=g?(it.qg||0):it.q;
+  itUnitHint(it);
+}
+$("#itUnitWrap").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;
+  const w=pesoRac(it);if(!(w>0)){toast("Este plato no tiene ingredientes con peso");return}
+  if(b.dataset.u==="g"){it.u="g";it.qg=Math.round(it.q*w*10)/10}else{delete it.u;delete it.qg}
+  setItUnit(it);renderItDet(true);renderTable();autosave();
+});
+$("#itQty").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;const v=num(e.target.value);if(it.u==="g"){it.qg=v;syncQg(it)}else it.q=v;itUnitHint(it);renderItDet();renderTable();autosave()};
 $("#itRac").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.r=e.target.value;renderTable();autosave()};
 $("#itVi").onchange=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.vi=e.target.checked;renderTable();autosave()};
 $("#itDel").onclick=()=>{cellItems(itCtx.m,itCtx.d).splice(itCtx.i,1);$("#itemdlg").close();renderTable();autosave()};
@@ -2707,18 +2739,32 @@ function showAddList(){
   box.innerHTML=list.length?list.map(x=>`<div class="aco" data-id="${x.id}">${esc(x.n)} <small>${addTab==="platos"?fmt(platoM(x).k)+" kcal/ración":fmt(x.k)+" kcal/100 g"}</small></div>`).join(""):`<div class="aco none">Sin resultados</div>`;
   box.querySelectorAll(".aco[data-id]").forEach(o=>o.onclick=()=>pickAdd(db[addTab].find(x=>x.id===o.dataset.id)));
 }
-function pickAdd(x){addSel=x;$("#addQ").value=x.n;$("#addList").hidden=true;$("#addErr").textContent=""}
+function pickAdd(x){addSel=x;addUnitHint();$("#addQ").value=x.n;$("#addList").hidden=true;$("#addErr").textContent=""}
 function setAddTab(t){
   addTab=t;addSel=null;$("#addErr").textContent="";$("#addQ").value="";
   document.querySelectorAll("[data-at]").forEach(b=>b.setAttribute("aria-selected",b.dataset.at===t));
-  $("#addQtyL").textContent=t==="platos"?"Raciones":"Peso (gramos)";$("#addQty").value=t==="platos"?1:100;$("#addRacWrap").hidden=false;$("#addRacL").textContent=t==="platos"?"Lo que verá el paciente, en lugar de las raciones (opcional)":"Ración sin pesar (opcional)";$("#addRac").placeholder=t==="platos"?"Ej.: 1 bol pequeño":"";$("#addRac").value="";showAddList();
+  $("#addQtyL").textContent=t==="platos"?"Raciones":"Peso (gramos)";$("#addQty").value=t==="platos"?1:100;$("#addRacWrap").hidden=false;$("#addRacL").textContent=t==="platos"?"Lo que verá el paciente, en lugar de las raciones (opcional)":"Ración sin pesar (opcional)";$("#addRac").placeholder=t==="platos"?"Ej.: 1 bol pequeño":"";$("#addRac").value="";addUnit="r";setAddUnitUI();showAddList();
 }
+let addUnit="r";
+function addUnitHint(){const w=addSel?pesoPl(addSel):0;$("#addUnitHint").textContent=addTab!=="platos"?"":(w>0?"1 ración = "+fmt(Math.round(w))+" g":"Elige un plato para ver cuánto pesa una ración.")}
+function setAddUnitUI(){
+  const isP=addTab==="platos";$("#addUnitWrap").hidden=!isP;
+  $("#addUnitWrap").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.u===addUnit));
+  if(isP){$("#addQtyL").textContent=addUnit==="g"?"Peso del plato (gramos)":"Raciones";$("#addQty").value=addUnit==="g"?100:1}
+  addUnitHint();
+}
+$("#addUnitWrap").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  const u=b.dataset.u;if(u===addUnit)return;
+  const w=addSel?pesoPl(addSel):0,v=num($("#addQty").value);
+  addUnit=u;setAddUnitUI();
+  if(w>0&&v>0)$("#addQty").value=u==="g"?Math.round((v*w)):Math.round(v/w*100)/100;
+});
 function openAdd(m,d){
   addCtx={m,d};const mm=draft.meals.find(x=>x.id===m);
   $("#addTitle").textContent="Añadir a "+(mm?mm.name:"")+" · "+d;$("#addQ").value="";setAddTab("alimentos");$("#adddlg").showModal();setTimeout(()=>$("#addQ").focus(),0);
 }
 document.querySelectorAll("[data-at]").forEach(b=>b.onclick=()=>setAddTab(b.dataset.at));
-$("#addQ").oninput=()=>{addSel=null;showAddList()};
+$("#addQ").oninput=()=>{addSel=null;addUnitHint();showAddList()};
 $("#addQ").onfocus=()=>{if(addSel)$("#addQ").select();else showAddList()};
 $("#addQ").onkeydown=e=>{
   if(e.key!=="Enter")return;e.preventDefault();
@@ -2729,11 +2775,12 @@ $("#addQ").onkeydown=e=>{
 $("#addCancel").onclick=()=>$("#adddlg").close();
 $("#addForm").addEventListener("submit",e=>{
   e.preventDefault();
-  const q=num($("#addQty").value);
+  let q=num($("#addQty").value),gq=0;
   if(!addSel){const ex=db[addTab].find(x=>norm(x.n)===norm($("#addQ").value.trim()));if(ex)addSel=ex}
   if(!addSel){$("#addErr").textContent="Elige un alimento o plato de la lista.";return}
   if(!(q>0)){$("#addErr").textContent="Indica los gramos o las raciones.";return}
-  addToCell(addCtx.m,addCtx.d,addSel,addTab,q,$("#addRac").value.trim());$("#adddlg").close();
+  if(addTab==="platos"&&addUnit==="g"){const w=pesoPl(addSel);if(!(w>0)){$("#addErr").textContent="Este plato no tiene ingredientes con peso.";return}gq=q;q=Math.round(q/w*10000)/10000}
+  addToCell(addCtx.m,addCtx.d,addSel,addTab,q,$("#addRac").value.trim(),gq>0?{u:"g",qg:gq}:null);$("#adddlg").close();
 });
 
 /* ---------- Micronutrientes y panel de resumen ---------- */
