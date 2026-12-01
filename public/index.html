@@ -2519,13 +2519,32 @@ function renderItDet(keep){
   $("#itTot").innerHTML=(pl?`<div class="meta">Peso total: ${fmt(tot)} g</div>`:"")+macroHtml(itemM(it));
 }
 function openItem(m,d,i){
-  itCtx={m,d,i};const it=cellItems(m,d)[i];if(!it)return;
+  itCtx={m,d,i};const it=cellItems(m,d)[i];if(!it)return;itCtx.ref=it;
   $("#itTitle").textContent=it.n;$("#itQtyL").textContent=it.t==="a"?"Peso (gramos)":"Raciones";$("#itQty").value=it.q;$("#itRacWrap").hidden=false;$("#itRacL").textContent=it.t==="p"?"Lo que verá el paciente, en lugar de las raciones (opcional)":"Ración sin pesar (opcional)";$("#itRac").placeholder=it.t==="p"?"Ej.: 1 bol pequeño":"";$("#itRac").value=it.r||"";
-  {const pn=it.t==="p"?plato(it.id):null;$("#itNameWrap").hidden=!pn;if(pn){$("#itName").value=it.n||pn.n;$("#itNameHint").textContent=(it.n&&it.n!==pn.n)?"En la base de datos se llama «"+pn.n+"». Este cambio solo afecta a esta comida.":"Si lo cambias, solo afecta a esta comida y no al plato de la base de datos."}}
+  {const pn=it.t==="p"?plato(it.id):null;$("#itNameWrap").hidden=!pn;if(pn){$("#itName").value=it.n||pn.n;$("#itNameHint").textContent="Si cambias el nombre se crea un plato nuevo en la base de datos, con los ingredientes de esta comida. El plato original no se modifica."}}
   {const pl0=it.t==="p"?plato(it.id):null;$("#itViWrap").hidden=!pl0;if(pl0)$("#itVi").checked=showIng(pl0,it)}
   renderItDet();$("#itemdlg").showModal();
 }
-$("#itName").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;const pl=plato(it.id),v=e.target.value.trim();it.n=v||(pl?pl.n:it.n);$("#itTitle").textContent=it.n;$("#itNameHint").textContent=(pl&&it.n!==pl.n)?"En la base de datos se llama «"+pl.n+"». Este cambio solo afecta a esta comida.":"Si lo cambias, solo afecta a esta comida y no al plato de la base de datos.";renderTable();autosave()};
+$("#itName").oninput=e=>{const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;const pl=plato(it.id),v=e.target.value.trim();it.n=v||(pl?pl.n:it.n);$("#itTitle").textContent=it.n;renderTable();autosave()};
+function commitItName(){
+  if(!itCtx)return;const it=itCtx.ref;if(!it||it.t!=="p"||!cellItems(itCtx.m,itCtx.d).includes(it))return;
+  const old=plato(it.id);if(!old)return;
+  const v=($("#itName").value||"").trim();
+  if(!v||v.toLowerCase()===old.n.trim().toLowerCase()){it.n=old.n;$("#itName").value=old.n;$("#itTitle").textContent=old.n;renderTable();autosave();return}
+  const eff=effIng(it).filter(x=>x.g>0.0001);
+  let t=db.platos.find(p=>p.n.trim().toLowerCase()===v.toLowerCase()),made=false;
+  if(!t){t={id:uid(),n:v,ing:eff.map(x=>({id:x.id,g:Math.round(x.g*10000)/10000})),subs:clone(old.subs||[]),metodo:old.metodo||"",mom:clone(old.mom||[]),verIng:!!old.verIng};db.platos.push(t);made=true}
+  const grp=itGroups(t),eg={};eff.forEach(x=>eg[x.id]=(eg[x.id]||0)+x.g);
+  const ov={};grp.forEach(g=>{const e=eg[g.id]||0;if(Math.abs(e-g.base)>1e-6)ov[g.id]=Math.round(e*10000)/10000});
+  Object.keys(eg).forEach(id=>{if(!grp.some(g=>g.id===id))ov[id]=Math.round(eg[id]*10000)/10000});
+  it.id=t.id;it.n=t.n;if(Object.keys(ov).length)it.ov=ov;else delete it.ov;
+  if(made)saveDb();
+  $("#itName").value=t.n;$("#itTitle").textContent=t.n;
+  toast(made?"Plato «"+t.n+"» añadido a la base de datos":"Esta comida ahora usa el plato «"+t.n+"» de la base de datos");
+  renderItDet();renderTable();autosave();
+}
+$("#itName").addEventListener("change",commitItName);
+$("#itemdlg").addEventListener("close",commitItName);
 $("#itQty").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.q=num(e.target.value);renderItDet();renderTable();autosave()};
 $("#itRac").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.r=e.target.value;renderTable();autosave()};
 $("#itVi").onchange=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.vi=e.target.checked;renderTable();autosave()};
