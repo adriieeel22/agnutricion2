@@ -2243,6 +2243,50 @@ function buildKB(){
   return kb;
 }
 function kbInfo(){const kb=buildKB();return kb.meals?`Referencia: ${kb.n} ${kb.n===1?"dieta guardada":"dietas guardadas"} (${kb.meals} comidas) para aprender combinaciones, platos y cantidades.`:"Todavía no hay dietas guardadas. Pulsa “Guardar dieta” en una dieta para que el generador aprenda de ella."}
+/* ---------- Sentido culinario de la dieta automática ---------- */
+const R_NUT=/pistacho|nuez|nueces|almendra|avellana|cacahuete|anacardo|semilla|\bchia\b|\blino\b|pipas|sesamo|frutos? secos?/;
+const R_OIL=/aceite|aguacate|aceituna|mantequilla/;
+const R_BKC=/avena|cereal|muesli|granola|galleta|tortita|copos|bizcocho|pancake|crepe|barrita/;
+const R_BREAD=/\bpan\b|tostada|bagel|wrap|pita|sandwich|biscote|cracker|picos/;
+const R_STARCH=/arroz|pasta|macarron|espagueti|fideo|gnocchi|noqui|cuscus|quinoa|patata|boniato|bulgur|polenta|lenteja|garbanzo|alubia|judia blanca|legumbre|tallarin|lasana|raviol|tortellini/;
+const R_BKP=/huevo|clara|jamon|york|pavo|fiambre|queso|atun|salmon ahumado|tofu|embuchado|salchichon|requeson|cottage|bacon/;
+const R_COLD=/jamon|york|fiambre|lonchas|embuchado|salchichon|bacon/;
+function foodFit(f,mo){
+  const n=norm(f.n),g=f.gr||groupOf(f),main=mo==="al"||mo==="ce";
+  if(R_NUT.test(n))return !main;
+  if(g==="hidrato"){
+    if(R_BKC.test(n))return !main;
+    if(R_STARCH.test(n))return main;
+    return true;
+  }
+  if(g==="proteina"){
+    if(main)return !/jamon|york|fiambre|lonchas|embuchado|salchichon|bacon|requeso|cottage|queso/.test(n);
+    return R_BKP.test(n);
+  }
+  if(g==="lacteo")return !main||(mo==="ce"&&/queso/.test(n));
+  if(g==="verdura")return main||/tomate|pepino|zanahoria/.test(n);
+  if(g==="grasa")return main?R_OIL.test(n):true;
+  return true;
+}
+function limOf(f){
+  const n=norm(f.n),g=f.gr||groupOf(f);
+  if(R_NUT.test(n))return[10,30];
+  if(R_OIL.test(n))return/aguacate/.test(n)?[30,100]:[5,20];
+  if(g==="hidrato"){
+    if(R_BKC.test(n))return/avena|cereal|muesli|granola|copos/.test(n)?[20,80]:[15,70];
+    if(R_BREAD.test(n))return[20,100];
+    return[40,250];
+  }
+  if(g==="proteina"){
+    if(R_COLD.test(n))return[20,80];
+    if(/huevo|clara/.test(n))return[50,180];
+    return[60,250];
+  }
+  if(g==="lacteo")return/queso/.test(n)?[20,80]:[100,300];
+  if(g==="fruta")return[80,250];
+  if(g==="verdura")return[100,300];
+  return[10,300];
+}
 function autoPlan(){
   const T=Number(draft.kcal),mc=draft.macros||{h:50,p:20,g:30};
   const tg={p:T*mc.p/400,g:T*mc.g/900,h:T*mc.h/400};
@@ -2260,9 +2304,20 @@ function autoPlan(){
   const tw=meals.reduce((s,m)=>s+W[m.mo]/cnt[m.mo],0);
   meals.forEach(m=>m.w=W[m.mo]/cnt[m.mo]/tw);
   const moOf={};meals.forEach(m=>moOf[m.id]=m.mo);
+  const sane=list=>{
+    let starch=0,prot=0;
+    for(const c of list){
+      if(c.t==="a"){const f=FM[c.id];if(!f||!foodFit(f,mo0))return false;
+        if(f.gr==="hidrato"&&R_STARCH.test(norm(f.n)))starch++;
+        if(f.gr==="proteina")prot++}
+      else if(!PM[c.id])return false;
+    }
+    return starch<=1&&prot<=1;
+  };
+  let mo0="";
   const use={};let prev={},today={},prevC={},todayC={},learned=0;
   const keyOf=x=>(x.gr?"a":"p")+x.id;
-  const pool=(gs,mo)=>foods.filter(f=>gs.includes(f.gr)&&f.mo.includes(mo));
+  const pool=(gs,mo)=>foods.filter(f=>gs.includes(f.gr)&&f.mo.includes(mo)&&foodFit(f,mo));
   const pick=(list,mid,ctx)=>{
     const pop=kb.pop[moOf[mid]]||{};let best=null,bs=1e9;
     list.forEach(x=>{const k=keyOf(x);
@@ -2274,8 +2329,9 @@ function autoPlan(){
   const choose=(x,mid,ctx)=>{if(x){use[x.id]=(use[x.id]||0)+1;today[mid+"|"+x.id]=1;ctx.push(keyOf(x))}return x};
   const LIM={proteina:[60,250],hidrato:[20,300],lacteo:[100,300],fruta:[80,250],verdura:[100,300],grasa:[5,80]};
   const rg=(g,gr)=>{const l=LIM[gr]||[10,300];return Math.max(l[0],Math.min(l[1],Math.round(g/5)*5))};
+  const rgi=(g,i)=>{const l=i.lm||LIM[i.gr]||[10,300];return Math.max(l[0],Math.min(l[1],Math.round(g/5)*5))};
   const rr=r=>Math.max(.5,Math.min(3,Math.round(r*2)/2));
-  const fi=(f,g,fx)=>({t:"a",id:f.id,n:f.n,q:rg(g,f.gr),s:{k:f.k,p:f.p,g:f.g,h:f.h},fx,gr:f.gr});
+  const fi=(f,g,fx)=>({t:"a",id:f.id,n:f.n,q:rgi(g,{lm:limOf(f),gr:f.gr}),s:{k:f.k,p:f.p,g:f.g,h:f.h},fx,gr:f.gr,lm:limOf(f)});
   const pi=(pl,r)=>({t:"p",id:pl.id,n:pl.n,q:rr(r),s:pl.m,fx:true});
   const hasGroup=(pl,g)=>pl.ing.some(i=>{const f=food(i.id);return f&&groupOf(f)===g});
   const fit=(items,Km)=>{
@@ -2283,7 +2339,7 @@ function autoPlan(){
       const tot=items.reduce((s,i)=>s+itemM(i).k,0),fl=items.filter(i=>i.fx).reduce((s,i)=>s+itemM(i).k,0);
       if(!fl)break;
       const f=Math.max(.5,Math.min(2,1+(Km-tot)/fl));
-      items.forEach(i=>{if(i.fx){if(i.t==="a")i.q=rg(i.q*f,i.gr);else i.q=rr(i.q*f)}});
+      items.forEach(i=>{if(i.fx){if(i.t==="a")i.q=rgi(i.q*f,i);else i.q=rr(i.q*f)}});
     }
     return items;
   };
@@ -2295,11 +2351,11 @@ function autoPlan(){
     return out;
   };
   const tryCombos=(m,Km,Pm,Gm,Hm)=>{
-    const list=kb.combos[m.mo]||[];if(!list.length)return null;
+    mo0=m.mo;const list=kb.combos[m.mo]||[];if(!list.length)return null;
     const tried=new Set();let best=null,bd=1e9;
     for(let t=0;t<Math.min(4,list.length);t++){
       let ci=-1,cs=1e9;
-      list.forEach((c,i)=>{if(tried.has(i))return;const s=c.reduce((a,x)=>a+(use[x.id]||0),0)*4+(prevC[m.id]===i?30:0)+rnd()*8;if(s<cs){cs=s;ci=i}});
+      list.forEach((c,i)=>{if(tried.has(i)||!sane(c))return;const s=c.reduce((a,x)=>a+(use[x.id]||0),0)*4+(prevC[m.id]===i?30:0)+rnd()*8;if(s<cs){cs=s;ci=i}});
       if(ci<0)break;tried.add(ci);
       const items=inst(list[ci]);if(!items||!items.length)continue;
       fit(items,Km);
@@ -2322,17 +2378,33 @@ function autoPlan(){
       items.push(pi(pl,Km*(main?.8:.85)/pl.m.k));
       if(main){const v=pick(pool(["verdura"],mo),m.id,ctx);if(v&&!hasGroup(pl,"verdura"))items.push(fi(choose(v,m.id,ctx),150,false))}
       else{const fr=pick(pool(["fruta"],mo),m.id,ctx);if(fr&&!hasGroup(pl,"fruta"))items.push(fi(choose(fr,m.id,ctx),130,false))}
-      const g0=pick(pool(["grasa"],mo),m.id,ctx);
+      const g0=pick(pool(["grasa"],mo).filter(f=>main?(R_OIL.test(norm(f.n))&&!/aguacate/.test(norm(f.n))):R_NUT.test(norm(f.n))),m.id,ctx);
       if(g0){const cur=items.reduce((t,i)=>add(t,itemM(i)),Z),gap=Gm-cur.g;if(gap>3)items.push(fi(choose(g0,m.id,ctx),gap/(g0.g/100),false))}
       return fit(items,Km);
     }
-    const pf=choose(pick(pool(["lacteo","proteina"].filter(g=>!main||g==="proteina"),mo),m.id,ctx),m.id,ctx);
-    const hf=choose(pick(pool(["hidrato"],mo),m.id,ctx),m.id,ctx);
-    const fixed=[];
+    const fatPool=mode=>pool(["grasa"],mo).filter(f=>{const n=norm(f.n);return mode==="nut"?R_NUT.test(n):mode==="av"?/aguacate|aceite/.test(n):mode==="oil"?(R_OIL.test(n)&&!/aguacate/.test(n)):true});
+    let fmode=main?"oil":"nut";
+    const nmf=f=>norm(f.n),isB=f=>R_BREAD.test(nmf(f)),isC=f=>R_BKC.test(nmf(f)),isS=f=>R_STARCH.test(nmf(f));
+    const P=(gs,flt)=>pool(gs,mo).filter(flt||(()=>true));
+    const pickOf=l=>l.length?choose(pick(l,m.id,ctx),m.id,ctx):null;
+    let pf=null,hf=null;const fixed=[];
     if(main){
+      pf=pickOf(P(["proteina"]));
+      hf=pickOf(mo==="ce"&&rnd()<.35?P(["hidrato"],isB):P(["hidrato"],isS));
+      if(!hf)hf=pickOf(P(["hidrato"],f=>isS(f)||isB(f)));
       const v=pick(pool(["verdura"],mo),m.id,ctx);if(v)fixed.push(fi(choose(v,m.id,ctx),200,false));
       if(mo==="al"&&rnd()<.5){const fr=pick(pool(["fruta"],mo),m.id,ctx);if(fr)fixed.push(fi(choose(fr,m.id,ctx),130,false))}
-    }else{const fr=pick(pool(["fruta"],mo),m.id,ctx);if(fr)fixed.push(fi(choose(fr,m.id,ctx),130,false))}
+      if(hf&&isB(hf))fmode="av";
+    }else{
+      const dairy=P(["lacteo"]),cer=P(["hidrato"],f=>isC(f)||isB(f)),bread=P(["hidrato"],isB),bkp=P(["proteina"]);
+      let tpl;
+      if(mo==="d")tpl=(rnd()<.5&&dairy.length&&cer.length)?"dc":(bkp.length&&bread.length?"tp":(dairy.length?"dc":"fn"));
+      else{const r=rnd();tpl=(r<.5&&dairy.length)?"df":(r<.75&&mo==="me"&&bkp.length&&bread.length)?"tp":"fn"}
+      if(tpl==="dc"){pf=pickOf(dairy);hf=pickOf(cer)}
+      else if(tpl==="tp"){fmode="av";pf=pickOf(bkp);hf=pickOf(bread);const tm=pool(["verdura"],mo).filter(f=>/tomate/.test(nmf(f)));if(tm.length&&rnd()<.5)fixed.push(fi(choose(pick(tm,m.id,ctx),m.id,ctx),80,false))}
+      else if(tpl==="df")pf=pickOf(dairy);
+      const fr=pick(pool(["fruta"],mo),m.id,ctx);if(fr)fixed.push(fi(choose(fr,m.id,ctx),130,false));
+    }
     const fx=fixed.reduce((t,i)=>add(t,itemM(i)),Z);
     const A=pf?{p:pf.p/100,h:pf.h/100}:null,B=hf?{p:hf.p/100,h:hf.h/100}:null;
     const rp=Math.max(0,Pm-fx.p),rh=Math.max(0,Hm-fx.h);
@@ -2346,7 +2418,7 @@ function autoPlan(){
     if(hf)items.push(fi(hf,y,true));
     fixed.forEach(i=>items.push(i));
     if(!items.length)return items;
-    const gf=pick(pool(["grasa"],mo),m.id,ctx);
+    const gf=pick(fatPool(fmode),m.id,ctx);
     if(gf){const cur=items.reduce((t,i)=>add(t,itemM(i)),Z),gap=Gm-cur.g;if(gap>3)items.push(fi(choose(gf,m.id,ctx),gap/(gf.g/100),false))}
     return fit(items,Km);
   };
@@ -2359,11 +2431,11 @@ function autoPlan(){
       const tot=all.reduce((s,i)=>s+itemM(i).k,0),fl=all.filter(i=>i.fx).reduce((s,i)=>s+itemM(i).k,0);
       if(!fl)break;
       const f=Math.max(.6,Math.min(1.6,1+(T-tot)/fl));
-      all.forEach(i=>{if(i.fx){if(i.t==="a")i.q=rg(i.q*f,i.gr);else i.q=rr(i.q*f)}});
+      all.forEach(i=>{if(i.fx){if(i.t==="a")i.q=rgi(i.q*f,i);else i.q=rr(i.q*f)}});
     }
     prev=today;prevC=todayC;
   });
-  Object.values(plan).forEach(dm=>Object.values(dm).forEach(a=>a.forEach(i=>{delete i.fx;delete i.gr})));
+  Object.values(plan).forEach(dm=>Object.values(dm).forEach(a=>a.forEach(i=>{delete i.fx;delete i.gr;delete i.lm})));
   return{plan,empty:[...emptyM],learned};
 }
 const autoOpt={mm:false,learn:true};let autoMsg="";
