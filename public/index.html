@@ -866,7 +866,7 @@ function watch(col,key,fn){
     last[col]={};
     const items=snap.docs.map(d=>{const data=d.data();last[col][d.id]=stable(data);return{id:d.id,data}});
     fn(items);ready[key]=true;
-    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3)}
+    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4)}
     refresh();
   },err=>{console.error(err);toast("Sin acceso a la nube. Revisa las reglas de Firestore.")}));
 }
@@ -981,6 +981,14 @@ async function maybeSeed3(){
     const ref=doc(fs,"config","seed3");
     if((await getDoc(ref)).exists())return;
     [{n:"Boniato",k:101,p:1.2,g:0.3,h:23,grupo:"hidrato",mic:{ca:22,fe:0.7,fos:44,yod:0,mag:13,pot:300,sel:1,zn:0.3,vc:25,ve:4,b12:0,b1:0.1,b2:0.06,b6:0.13,fol:52,nia:0.8,va:666.667,vd:0,sod:19}}].forEach(a=>{if(!db.alimentos.some(x=>x.n.toLowerCase()===a.n.toLowerCase()))db.alimentos.push({id:uid(),...a})});
+    store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+async function maybeSeed4(){
+  try{
+    const ref=doc(fs,"config","seed4");
+    if((await getDoc(ref)).exists())return;
+    [{n:"Mermelada de fresa",k:250,p:0.31,g:0.63,h:59.6,grupo:"otro",mic:{ca:39,fe:1,fos:8.6,yod:2.7,mag:30,pot:344,sel:2,zn:0.1,vc:20,ve:0,b12:0,b1:0.01,b2:0.02,b6:0.02,fol:33,nia:1.867,va:21,vd:0,sod:10}}].forEach(a=>{if(!db.alimentos.some(x=>x.n.toLowerCase()===a.n.toLowerCase()))db.alimentos.push({id:uid(),...a})});
     store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
   }catch(e){console.error(e)}
 }
