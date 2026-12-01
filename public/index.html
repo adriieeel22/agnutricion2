@@ -2626,7 +2626,7 @@ function drawIngs(it,pl){
   const q=it.q>0?it.q:1,ov=it.ov||{},box=$("#itIngs"),grp=itGroups(pl),baseIds=new Set(grp.map(g=>g.id));
   const nmOf=id=>(food(id)||{n:"(eliminado)"}).n;
   const row=(id,per,mod,bg,extra)=>{const gone=!extra&&mod&&per===0,nm=nmOf(id);
-    return `<div class="irow${mod?" mod":""}${gone?" gone":""}${extra?" extra":""}"><label for="ig_${esc(id)}">${igLab(nm,mod&&!extra,bg)}${extra?`<small> · añadido</small>`:""}${gone?`<small> · quitado</small>`:""}</label><input id="ig_${esc(id)}" type="number" min="0" step="any" data-id="${esc(id)}" value="${Math.round(per*q*100)/100}" aria-label="Gramos de ${esc(nm)}"><span class="meta">g</span>${gone?`<button type="button" class="igx" data-act="back" data-id="${esc(id)}" title="Volver a poner ${esc(nm)}">Poner</button>`:`<button type="button" class="igx" data-act="${extra?"del":"rm"}" data-id="${esc(id)}" title="Quitar ${esc(nm)} de esta comida" aria-label="Quitar ${esc(nm)}">&times;</button>`}</div>`};
+    return `<div class="irow${mod?" mod":""}${gone?" gone":""}${extra?" extra":""}"><label for="ig_${esc(id)}">${igLab(nm,mod&&!extra,bg)}${extra?`<small> · añadido</small>`:""}${gone?`<small> · quitado</small>`:""}</label><input id="ig_${esc(id)}" type="number" min="0" step="any" data-id="${esc(id)}" value="${Math.ceil(per*q-1e-6)}" aria-label="Gramos de ${esc(nm)}"><span class="meta">g</span>${gone?`<button type="button" class="igx" data-act="back" data-id="${esc(id)}" title="Volver a poner ${esc(nm)}">Poner</button>`:`<button type="button" class="igx" data-act="${extra?"del":"rm"}" data-id="${esc(id)}" title="Quitar ${esc(nm)} de esta comida" aria-label="Quitar ${esc(nm)}">&times;</button>`}</div>`};
   let rows=grp.map(g=>{const mod=ov[g.id]!=null;return row(g.id,mod?+ov[g.id]:g.base,mod,g.base*q,false)}).join("");
   rows+=Object.keys(ov).filter(id=>!baseIds.has(id)).map(id=>row(id,+ov[id],true,0,true)).join("");
   const opts=db.alimentos.slice().sort((a,b)=>a.n.localeCompare(b.n,"es")).map(f=>`<option value="${esc(f.n)}"></option>`).join("");
@@ -2699,7 +2699,7 @@ $("#itemdlg").addEventListener("close",()=>{commitItName();if(bakeItem(false)){r
 function itUnitHint(it){
   const pl=it.t==="p"?plato(it.id):null,h=$("#itUnitHint");if(!pl){h.textContent="";return}
   const w=pesoRac(it);
-  h.textContent=w>0?"1 ración = "+fmt(Math.round(w))+" g"+(it.u==="g"?" · "+fmt(it.q)+" raciones":" · "+fmt(Math.round(it.q*w))+" g en total"):"";
+  h.textContent=w>0?"1 ración = "+fmt(Math.round(w))+" g"+(it.u==="g"?" · "+fmt(it.q)+(it.q===1?" ración":" raciones"):" · "+fmt(Math.round(it.q*w))+" g en total"):"";
 }
 function setItUnit(it){
   const pl=it.t==="p"?plato(it.id):null,wrap=$("#itUnitWrap");wrap.hidden=!pl;if(!pl)return;
