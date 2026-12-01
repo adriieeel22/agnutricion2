@@ -718,6 +718,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
     <label class="chk" id="itViWrap" hidden><input type="checkbox" id="itVi">Mostrar los ingredientes de este plato en la dieta descargada</label>
     <div id="itDet"></div>
     <div id="itMxWrap" hidden><label for="itMx">Instrucciones añadidas al método de preparación</label><textarea id="itMx" rows="3" placeholder="Ej.: Hidratar la soja texturizada 10 minutos en agua caliente y escurrir antes de saltearla."></textarea><div class="meta" id="itMxNote"></div></div>
+    <div id="itBakeWrap" hidden><button type="button" class="btn ghost sm" id="itBake"></button><div class="meta">Así el plato de la base de datos incluirá estos ingredientes e instrucciones.</div></div>
     <div style="display:flex;gap:.6rem;justify-content:space-between"><button type="button" class="btn danger" id="itDel">Eliminar</button><button class="btn">Cerrar</button></div>
   </form>
 </dialog>
@@ -1457,8 +1458,29 @@ function updMxNote(){
   if(names.length){t=cleanMethod(pl.metodo||"",names)!==(pl.metodo||"").trim()?"Del método original se han quitado las frases que nombraban: "+names.join(", ")+".":"El método original no nombra: "+names.join(", ")+"."}
   else t="Si quitas un ingrediente, se borran del método las frases que lo nombran.";
   box.textContent=t;
+  const has=hasOv(it)||!!(it.mx&&it.mx.trim());
+  $("#itBakeWrap").hidden=!has;if(has)$("#itBake").textContent="Guardar estos cambios en el plato «"+pl.n+"» de la base de datos";
 }
-function usedPlatos(){
+function bakeItem(force){
+  const it=itCtx&&itCtx.ref;if(!it||it.t!=="p"||!cellItems(itCtx.m,itCtx.d).includes(it))return false;
+  const t=plato(it.id);if(!t)return false;
+  if(!hasOv(it)&&!(it.mx&&it.mx.trim()))return false;
+  if(!force){
+    if(it.np!==t.id)return false;
+    let shared=false;draft.meals.forEach(m=>DAYS.forEach(d=>cellItems(m.id,d).forEach(x=>{if(x!==it&&x.t==="p"&&x.id===t.id)shared=true})));
+    if(shared)return false;
+  }
+  const eff=effIng(it).filter(x=>x.g>0.0001),met=metodoEff(it,t);
+  t.ing=eff.map(x=>({id:x.id,g:Math.round(x.g*10000)/10000}));t.metodo=met;
+  delete it.ov;delete it.mx;saveDb();
+  toast("Plato «"+t.n+"» actualizado en la base de datos");
+  return true;
+}
+$("#itBake").onclick=()=>{
+  const it=itCtx&&itCtx.ref;if(!it)return;const t=plato(it.id);if(!t)return;
+  if(it.np!==t.id&&!confirm("Esto modifica el plato «"+t.n+"» de la base de datos y cambiará en todas las dietas que lo usen. ¿Continuar?"))return;
+  if(bakeItem(true)){$("#itMx").value="";renderItDet();renderTable();autosave()}
+};function usedPlatos(){
   const map=new Map();
   draft.meals.forEach(m=>DAYS.forEach(d=>cellItems(m.id,d).forEach(it=>{
     if(it.t!=="p")return;const pl=plato(it.id);if(!pl)return;
@@ -2559,7 +2581,7 @@ function openItem(m,d,i){
   {const pl0=it.t==="p"?plato(it.id):null;$("#itViWrap").hidden=!pl0;if(pl0)$("#itVi").checked=showIng(pl0,it)}
   renderItDet();$("#itemdlg").showModal();
 }
-$("#itMx").oninput=e=>{const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;const v=e.target.value;if(v.trim())it.mx=v;else delete it.mx;autosave()};
+$("#itMx").oninput=e=>{setTimeout(updMxNote,0);const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;const v=e.target.value;if(v.trim())it.mx=v;else delete it.mx;autosave()};
 $("#itName").oninput=e=>{const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;const pl=plato(it.id),v=e.target.value.trim();it.n=v||(pl?pl.n:it.n);$("#itTitle").textContent=it.n;renderTable();autosave()};
 function commitItName(){
   if(!itCtx)return;const it=itCtx.ref;if(!it||it.t!=="p"||!cellItems(itCtx.m,itCtx.d).includes(it))return;
@@ -2568,7 +2590,7 @@ function commitItName(){
   if(!v||v.toLowerCase()===old.n.trim().toLowerCase()){it.n=old.n;$("#itName").value=old.n;$("#itTitle").textContent=old.n;renderTable();autosave();return}
   const eff=effIng(it).filter(x=>x.g>0.0001),metE=metodoEff(it,old);
   let t=db.platos.find(p=>p.n.trim().toLowerCase()===v.toLowerCase()),made=false;
-  if(!t){t={id:uid(),n:v,ing:eff.map(x=>({id:x.id,g:Math.round(x.g*10000)/10000})),subs:clone(old.subs||[]),metodo:metE,mom:clone(old.mom||[]),verIng:!!old.verIng};db.platos.push(t);made=true;delete it.mx;$("#itMx").value=""}
+  if(!t){t={id:uid(),n:v,ing:eff.map(x=>({id:x.id,g:Math.round(x.g*10000)/10000})),subs:clone(old.subs||[]),metodo:metE,mom:clone(old.mom||[]),verIng:!!old.verIng};db.platos.push(t);made=true;delete it.mx;$("#itMx").value="";it.np=t.id}
   const grp=itGroups(t),eg={};eff.forEach(x=>eg[x.id]=(eg[x.id]||0)+x.g);
   const ov={};grp.forEach(g=>{const e=eg[g.id]||0;if(Math.abs(e-g.base)>1e-6)ov[g.id]=Math.round(e*10000)/10000});
   Object.keys(eg).forEach(id=>{if(!grp.some(g=>g.id===id))ov[id]=Math.round(eg[id]*10000)/10000});
@@ -2579,7 +2601,7 @@ function commitItName(){
   renderItDet();renderTable();autosave();
 }
 $("#itName").addEventListener("change",commitItName);
-$("#itemdlg").addEventListener("close",commitItName);
+$("#itemdlg").addEventListener("close",()=>{commitItName();if(bakeItem(false)){renderTable();autosave()}});
 $("#itQty").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.q=num(e.target.value);renderItDet();renderTable();autosave()};
 $("#itRac").oninput=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.r=e.target.value;renderTable();autosave()};
 $("#itVi").onchange=e=>{const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;it.vi=e.target.checked;renderTable();autosave()};
