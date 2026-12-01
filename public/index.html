@@ -717,6 +717,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
     <div id="itRacWrap"><label for="itRac" id="itRacL">Ración sin pesar (opcional)</label><input id="itRac"></div>
     <label class="chk" id="itViWrap" hidden><input type="checkbox" id="itVi">Mostrar los ingredientes de este plato en la dieta descargada</label>
     <div id="itDet"></div>
+    <div id="itMxWrap" hidden><label for="itMx">Instrucciones añadidas al método de preparación</label><textarea id="itMx" rows="3" placeholder="Ej.: Hidratar la soja texturizada 10 minutos en agua caliente y escurrir antes de saltearla."></textarea><div class="meta" id="itMxNote"></div></div>
     <div style="display:flex;gap:.6rem;justify-content:space-between"><button type="button" class="btn danger" id="itDel">Eliminar</button><button class="btn">Cerrar</button></div>
   </form>
 </dialog>
@@ -1425,21 +1426,53 @@ function shopList(){
   return order.filter(k=>by[k]).map(k=>({k,t:lab[k],items:by[k].sort((a,b)=>a.n.localeCompare(b.n,"es"))}));
 }
 const shopQty=g=>g>=1000?`${fmt(g)} g (${fmt(Math.ceil(g/10)/100)} kg)`:`${fmt(g)} g`;
+const _nrm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+function ingKeys(name){
+  const n=_nrm(name).replace(/\(.*?\)/g,"").trim(),ks=new Set();
+  if(n.length>=3)ks.add(n);
+  const head=n.split(/\s+de\s+|,/)[0].trim();if(head.length>=3)ks.add(head);
+  const w=head.split(/\s+/);if(w.length>2)ks.add(w.slice(0,2).join(" "));
+  return [...ks];
+}
+function cleanMethod(text,names){
+  if(!text||!names.length)return text||"";
+  const res=names.flatMap(ingKeys).map(k=>new RegExp("(^|[^a-z0-9])"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(s|es)?(?![a-z0-9])"));
+  const hit=t=>{const n=_nrm(t);return res.some(r=>r.test(n))};
+  const out=[];
+  text.split("\n").forEach(l=>{
+    const m=l.match(/^(\s*(?:\d+[.)]|[-•*])\s*)(.*)$/),pre=m?m[1]:"",body=m?m[2]:l;
+    if(!body.trim()){out.push(l);return}
+    const keep=body.split(/(?<=[.!?])\s+/).filter(s=>s.trim()&&!hit(s));
+    if(keep.length)out.push(pre+keep.join(" "));
+  });
+  let n=0;
+  const r=out.map(l=>/^\s*\d+[.)]\s/.test(l)?l.replace(/^(\s*)\d+([.)])\s*/,(a,b,c)=>b+(++n)+c+" "):l);
+  return r.join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+const removedNames=(it,pl)=>{const ov=it.ov||{};return itGroups(pl).filter(g=>ov[g.id]!=null&&+ov[g.id]<=0&&g.base>0).map(g=>(food(g.id)||{n:""}).n).filter(Boolean)};
+const metodoEff=(it,pl)=>[cleanMethod(pl.metodo||"",removedNames(it,pl)),(it.mx||"").trim()].filter(Boolean).join("\n");
+function updMxNote(){
+  const it=itCtx&&itCtx.ref;if(!it||it.t!=="p")return;const pl=plato(it.id),box=$("#itMxNote");if(!pl||!box)return;
+  const names=removedNames(it,pl);let t="";
+  if(names.length){t=cleanMethod(pl.metodo||"",names)!==(pl.metodo||"").trim()?"Del método original se han quitado las frases que nombraban: "+names.join(", ")+".":"El método original no nombra: "+names.join(", ")+"."}
+  else t="Si quitas un ingrediente, se borran del método las frases que lo nombran.";
+  box.textContent=t;
+}
 function usedPlatos(){
   const map=new Map();
   draft.meals.forEach(m=>DAYS.forEach(d=>cellItems(m.id,d).forEach(it=>{
     if(it.t!=="p")return;const pl=plato(it.id);if(!pl)return;
     let e=map.get(it.id);if(!e){e={vars:new Map()};map.set(it.id,e)}
-    const nm=(it.n&&it.n.trim())||pl.n,ov=hasOv(it)?it.ov:null;
-    const sig=(ov?effIngOf(pl.ing,ov).map(x=>x.id+":"+Math.round(x.g*100)/100).join("|"):"")+"##"+nm;
-    if(!e.vars.has(sig))e.vars.set(sig,{ov,n:nm});
+    const nm=(it.n&&it.n.trim())||pl.n,ov=hasOv(it)?it.ov:null,met=metodoEff(it,pl);
+    const sig=(ov?effIngOf(pl.ing,ov).map(x=>x.id+":"+Math.round(x.g*100)/100).join("|"):"")+"##"+nm+"##"+met;
+    if(!e.vars.has(sig))e.vars.set(sig,{ov,n:nm,met});
   })));
   const out=[];
   map.forEach((e,id)=>{
     const pl=plato(id),vs=[...e.vars.values()],cnt={},k={};
     vs.forEach(v=>cnt[v.n]=(cnt[v.n]||0)+1);
     vs.forEach(v=>{k[v.n]=(k[v.n]||0)+1;const n=cnt[v.n]>1?`${v.n} (versión ${k[v.n]})`:v.n;
-      out.push({id,pl:{...pl,n,ing:v.ov?effIngOf(pl.ing,v.ov).filter(x=>x.g>0.009):pl.ing}})});
+      out.push({id,pl:{...pl,n,metodo:v.met,ing:v.ov?effIngOf(pl.ing,v.ov).filter(x=>x.g>0.009):pl.ing}})});
   });
   return out;
 }
@@ -2516,24 +2549,26 @@ function renderItDet(keep){
   const box=$("#itDet"),pl=it.t==="p"?plato(it.id):null;
   if(!keep){box.innerHTML=(pl?`<div id="itIngs" class="itIng"></div>`:"")+`<div id="itTot"></div>`;if(pl)drawIngs(it,pl)}
   const tot=pl?effIng(it).reduce((t,x)=>t+x.g*(it.q||0),0):0;
+  updMxNote();
   $("#itTot").innerHTML=(pl?`<div class="meta">Peso total: ${fmt(tot)} g</div>`:"")+macroHtml(itemM(it));
 }
 function openItem(m,d,i){
   itCtx={m,d,i};const it=cellItems(m,d)[i];if(!it)return;itCtx.ref=it;
   $("#itTitle").textContent=it.n;$("#itQtyL").textContent=it.t==="a"?"Peso (gramos)":"Raciones";$("#itQty").value=it.q;$("#itRacWrap").hidden=false;$("#itRacL").textContent=it.t==="p"?"Lo que verá el paciente, en lugar de las raciones (opcional)":"Ración sin pesar (opcional)";$("#itRac").placeholder=it.t==="p"?"Ej.: 1 bol pequeño":"";$("#itRac").value=it.r||"";
-  {const pn=it.t==="p"?plato(it.id):null;$("#itNameWrap").hidden=!pn;if(pn){$("#itName").value=it.n||pn.n;$("#itNameHint").textContent="Si cambias el nombre se crea un plato nuevo en la base de datos, con los ingredientes de esta comida. El plato original no se modifica."}}
+  {const pn=it.t==="p"?plato(it.id):null;$("#itNameWrap").hidden=!pn;$("#itMxWrap").hidden=!pn;if(pn){$("#itMx").value=it.mx||"";$("#itName").value=it.n||pn.n;$("#itNameHint").textContent="Si cambias el nombre se crea un plato nuevo en la base de datos, con los ingredientes y el método de esta comida. El plato original no se modifica."}}
   {const pl0=it.t==="p"?plato(it.id):null;$("#itViWrap").hidden=!pl0;if(pl0)$("#itVi").checked=showIng(pl0,it)}
   renderItDet();$("#itemdlg").showModal();
 }
+$("#itMx").oninput=e=>{const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;const v=e.target.value;if(v.trim())it.mx=v;else delete it.mx;autosave()};
 $("#itName").oninput=e=>{const it=itCtx&&itCtx.ref;if(!it||!cellItems(itCtx.m,itCtx.d).includes(it))return;const pl=plato(it.id),v=e.target.value.trim();it.n=v||(pl?pl.n:it.n);$("#itTitle").textContent=it.n;renderTable();autosave()};
 function commitItName(){
   if(!itCtx)return;const it=itCtx.ref;if(!it||it.t!=="p"||!cellItems(itCtx.m,itCtx.d).includes(it))return;
   const old=plato(it.id);if(!old)return;
   const v=($("#itName").value||"").trim();
   if(!v||v.toLowerCase()===old.n.trim().toLowerCase()){it.n=old.n;$("#itName").value=old.n;$("#itTitle").textContent=old.n;renderTable();autosave();return}
-  const eff=effIng(it).filter(x=>x.g>0.0001);
+  const eff=effIng(it).filter(x=>x.g>0.0001),metE=metodoEff(it,old);
   let t=db.platos.find(p=>p.n.trim().toLowerCase()===v.toLowerCase()),made=false;
-  if(!t){t={id:uid(),n:v,ing:eff.map(x=>({id:x.id,g:Math.round(x.g*10000)/10000})),subs:clone(old.subs||[]),metodo:old.metodo||"",mom:clone(old.mom||[]),verIng:!!old.verIng};db.platos.push(t);made=true}
+  if(!t){t={id:uid(),n:v,ing:eff.map(x=>({id:x.id,g:Math.round(x.g*10000)/10000})),subs:clone(old.subs||[]),metodo:metE,mom:clone(old.mom||[]),verIng:!!old.verIng};db.platos.push(t);made=true;delete it.mx;$("#itMx").value=""}
   const grp=itGroups(t),eg={};eff.forEach(x=>eg[x.id]=(eg[x.id]||0)+x.g);
   const ov={};grp.forEach(g=>{const e=eg[g.id]||0;if(Math.abs(e-g.base)>1e-6)ov[g.id]=Math.round(e*10000)/10000});
   Object.keys(eg).forEach(id=>{if(!grp.some(g=>g.id===id))ov[id]=Math.round(eg[id]*10000)/10000});
