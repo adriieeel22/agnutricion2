@@ -664,6 +664,20 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .mx-hd:hover,.mx-hd.on{transform:scale(1.1);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent-text) 35%,transparent),0 4px 12px rgba(0,0,0,.22)}
 .mx-hd.on{cursor:grabbing}
 .mx-hd:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 65%,transparent);outline-offset:3px}
+.irow{align-items:center}
+.irow.gone label{text-decoration:line-through;opacity:.6}
+.irow.gone input{opacity:.5}
+.irow.extra{background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-radius:10px}
+.igx{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;min-width:2rem;height:2rem;padding:0 .55rem;font-size:1.1rem;line-height:1;cursor:pointer;margin-left:.25rem;transition:background-color .15s,color .15s,border-color .15s}
+.igx[data-act="back"]{font-size:.8rem;font-weight:600;color:var(--accent-text)}
+.igx:hover{border-color:var(--accent);color:var(--accent-text);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.igadd{display:flex;align-items:center;gap:.45rem;margin-top:.6rem;padding-top:.6rem;border-top:1px dashed var(--line);flex-wrap:wrap}
+.igadd #igName{flex:1 1 12rem;min-width:0}
+.igadd #igG{width:5rem}
+.itIng .irow{grid-template-columns:1fr 96px auto auto}
+.itIng .igadd{display:flex}
+.itIng .irow{grid-template-columns:1fr 96px auto 4.4rem}.itIng .irow .igx{margin-left:0;justify-self:start}
+.itIng .irow.gone .igx{justify-self:stretch}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -1001,7 +1015,7 @@ const food=id=>db.alimentos.find(x=>x.id===id);
 const plato=id=>db.platos.find(x=>x.id===id);
 const foodM=(f,g)=>f?sc({k:f.k,p:f.p,g:f.g,h:f.h},g/100):Z;
 const platoM=pl=>pl.ing.reduce((t,i)=>add(t,foodM(food(i.id),i.g)),Z);
-const effIngOf=(ings,ov)=>{ov=ov||{};const seen={};return ings.map(x=>{if(ov[x.id]!=null){if(seen[x.id])return{id:x.id,g:0};seen[x.id]=1;return{id:x.id,g:+ov[x.id]||0}}return{id:x.id,g:x.g}})};
+const effIngOf=(ings,ov)=>{ov=ov||{};const seen={},base=new Set(ings.map(x=>x.id));const r=ings.map(x=>{if(ov[x.id]!=null){if(seen[x.id])return{id:x.id,g:0};seen[x.id]=1;return{id:x.id,g:+ov[x.id]||0}}return{id:x.id,g:x.g}});Object.keys(ov).forEach(id=>{if(!base.has(id))r.push({id,g:+ov[id]||0})});return r};
 const hasOv=it=>!!it.ov&&Object.keys(it.ov).length>0;
 const effIng=it=>{const pl=plato(it.id);return pl?effIngOf(pl.ing,it.ov):[]};
 const platoMEff=it=>{const pl=plato(it.id);if(!pl)return Z;return hasOv(it)?effIng(it).reduce((t,i)=>add(t,foodM(food(i.id),i.g)),Z):platoM(pl)};
@@ -2457,21 +2471,42 @@ let itCtx=null;
 function itGroups(pl){const ids=[],base={};pl.ing.forEach(x=>{if(!(x.id in base)){ids.push(x.id);base[x.id]=0}base[x.id]+=x.g});return ids.map(id=>({id,base:base[id]}))}
 const igLab=(nm,mod,bg)=>`${esc(nm)}${mod?`<small> · plato: ${fmt(bg)} g</small>`:""}`;
 function drawIngs(it,pl){
-  const q=it.q>0?it.q:1,ov=it.ov||{},box=$("#itIngs");
-  const rows=itGroups(pl).map(g=>{const mod=ov[g.id]!=null,per=mod?+ov[g.id]:g.base,nm=(food(g.id)||{n:"(eliminado)"}).n;
-    return `<div class="irow${mod?" mod":""}"><label for="ig_${esc(g.id)}">${igLab(nm,mod,g.base*q)}</label><input id="ig_${esc(g.id)}" type="number" min="0" step="any" data-id="${esc(g.id)}" value="${Math.round(per*q*100)/100}" aria-label="Gramos de ${esc(nm)}"><span class="meta">g</span></div>`}).join("");
-  box.innerHTML=`<div class="meta" style="margin-bottom:.3rem">Gramos de cada ingrediente en esta comida. Cambiarlos no modifica el plato de la base de datos.</div>${rows}<button type="button" class="btn ghost sm" id="igReset" style="margin-top:.4rem" ${hasOv(it)?"":"hidden"}>Volver a los gramos del plato</button>`;
+  const q=it.q>0?it.q:1,ov=it.ov||{},box=$("#itIngs"),grp=itGroups(pl),baseIds=new Set(grp.map(g=>g.id));
+  const nmOf=id=>(food(id)||{n:"(eliminado)"}).n;
+  const row=(id,per,mod,bg,extra)=>{const gone=!extra&&mod&&per===0,nm=nmOf(id);
+    return `<div class="irow${mod?" mod":""}${gone?" gone":""}${extra?" extra":""}"><label for="ig_${esc(id)}">${igLab(nm,mod&&!extra,bg)}${extra?`<small> · añadido</small>`:""}${gone?`<small> · quitado</small>`:""}</label><input id="ig_${esc(id)}" type="number" min="0" step="any" data-id="${esc(id)}" value="${Math.round(per*q*100)/100}" aria-label="Gramos de ${esc(nm)}"><span class="meta">g</span>${gone?`<button type="button" class="igx" data-act="back" data-id="${esc(id)}" title="Volver a poner ${esc(nm)}">Poner</button>`:`<button type="button" class="igx" data-act="${extra?"del":"rm"}" data-id="${esc(id)}" title="Quitar ${esc(nm)} de esta comida" aria-label="Quitar ${esc(nm)}">&times;</button>`}</div>`};
+  let rows=grp.map(g=>{const mod=ov[g.id]!=null;return row(g.id,mod?+ov[g.id]:g.base,mod,g.base*q,false)}).join("");
+  rows+=Object.keys(ov).filter(id=>!baseIds.has(id)).map(id=>row(id,+ov[id],true,0,true)).join("");
+  const opts=db.alimentos.slice().sort((a,b)=>a.n.localeCompare(b.n,"es")).map(f=>`<option value="${esc(f.n)}"></option>`).join("");
+  box.innerHTML=`<div class="meta" style="margin-bottom:.3rem">Ingredientes de esta comida: puedes cambiar gramos, quitar o añadir. Los cambios salen en la dieta descargada y no modifican el plato de la base de datos.</div>${rows}
+  <div class="igadd"><input id="igName" list="igList" placeholder="Añadir ingrediente (busca por nombre)" autocomplete="off" aria-label="Ingrediente que quieres añadir"><datalist id="igList">${opts}</datalist><input id="igG" type="number" min="0" step="any" value="50" aria-label="Gramos del ingrediente añadido"><span class="meta">g</span><button type="button" class="btn sm" id="igAdd">Añadir</button></div>
+  <button type="button" class="btn ghost sm" id="igReset" style="margin-top:.4rem" ${hasOv(it)?"":"hidden"}>Volver a los ingredientes del plato</button>`;
+  const upd=()=>{if(it.ov&&!Object.keys(it.ov).length)delete it.ov;renderItDet(true);renderTable();autosave()};
+  const redraw=()=>{drawIngs(it,pl);upd()};
   box.querySelectorAll("input[data-id]").forEach(inp=>inp.oninput=()=>{
-    const id=inp.dataset.id,g0=itGroups(pl).find(x=>x.id===id),qq=it.q>0?it.q:1,per=Math.round(num(inp.value)/qq*10000)/10000;
+    const id=inp.dataset.id,g0=grp.find(x=>x.id===id),per=Math.round(num(inp.value)/q*10000)/10000;
     it.ov=it.ov||{};
-    if(Math.abs(per-g0.base)<1e-6)delete it.ov[id];else it.ov[id]=per;
-    if(!Object.keys(it.ov).length)delete it.ov;
-    const mod=!!(it.ov&&it.ov[id]!=null),row=inp.closest(".irow");
-    row.classList.toggle("mod",mod);row.querySelector("label").innerHTML=igLab((food(id)||{n:"(eliminado)"}).n,mod,g0.base*qq);
+    if(g0&&Math.abs(per-g0.base)<1e-6)delete it.ov[id];else it.ov[id]=per;
+    const mod=!!(it.ov&&it.ov[id]!=null),r=inp.closest(".irow");
+    if(g0){r.classList.toggle("mod",mod);r.querySelector("label").innerHTML=igLab(nmOf(id),mod,g0.base*q)}
     $("#igReset").hidden=!hasOv(it);
-    renderItDet(true);renderTable();autosave();
+    upd();
   });
-  $("#igReset").onclick=()=>{delete it.ov;drawIngs(it,pl);renderItDet(true);renderTable();autosave()};
+  box.querySelectorAll(".igx").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.id,a=b.dataset.act;it.ov=it.ov||{};
+    if(a==="rm")it.ov[id]=0;else delete it.ov[id];
+    redraw();
+  });
+  $("#igAdd").onclick=()=>{
+    const nm=$("#igName").value.trim().toLowerCase(),f=db.alimentos.find(x=>x.n.toLowerCase()===nm),g=num($("#igG").value);
+    if(!f){toast("Elige un alimento de la lista");return}
+    if(!(g>0)){toast("Indica los gramos");return}
+    it.ov=it.ov||{};
+    if(baseIds.has(f.id)){it.ov[f.id]=Math.round(g/q*10000)/10000}else it.ov[f.id]=Math.round(((+it.ov[f.id]||0)*q+g)/q*10000)/10000;
+    redraw();$("#igName").focus();
+  };
+  $("#igName").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("#igAdd").click()}};
+  $("#igReset").onclick=()=>{delete it.ov;redraw()};
 }
 function renderItDet(keep){
   const it=cellItems(itCtx.m,itCtx.d)[itCtx.i];if(!it)return;
