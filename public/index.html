@@ -1031,6 +1031,7 @@ const food=id=>db.alimentos.find(x=>x.id===id);
 const plato=id=>db.platos.find(x=>x.id===id);
 const foodM=(f,g)=>f?sc({k:f.k,p:f.p,g:f.g,h:f.h},g/100):Z;
 const platoM=pl=>pl.ing.reduce((t,i)=>add(t,foodM(food(i.id),i.g)),Z);
+const fmtG=g=>fmt(Math.ceil((+g||0)-1e-6));
 const pesoPl=pl=>pl.ing.reduce((t,i)=>t+(+i.g||0),0);
 const pesoRac=it=>effIng(it).reduce((t,x)=>t+(+x.g||0),0);
 function keepQ(it){if(it&&it.t==="p"&&it.u==="g"&&plato(it.id)){const w=pesoRac(it);if(w>0)it.qg=Math.round(it.q*w*10)/10}}
@@ -1067,7 +1068,7 @@ function renderDB(){
   const rows=items.map(x=>{
     if(isA)return `<tr><td>${esc(x.n)}</td><td>${fmt(x.k)}</td><td>${fmt(x.p)}</td><td>${fmt(x.g)}</td><td>${fmt(x.h)}</td>${acts(x.id)}</tr>`;
     const m=platoM(x);
-    return `<tr><td><b>${esc(x.n)}</b>${(()=>{const sp=splitIng(x),fl=i=>`<li>${esc((food(i.id)||{n:"(eliminado)"}).n)}: ${fmt(i.g)} g</li>`;return `<ul class="ingl">${sp.own.map(fl).join("")}</ul>`+sp.subs.map(sb=>`<div class="subbox"><b>Plato incluido: ${esc(sb.n)}</b> <span class="meta">(${fmt(sb.r)} ${sb.r===1?"ración":"raciones"})</span><ul class="ingl">${sb.ing.map(fl).join("")}</ul></div>`).join("")})()}${x.metodo?`<details class="mt"><summary>Método de preparación</summary><div class="meta" style="white-space:pre-line">${esc(x.metodo)}</div></details>`:""}</td><td>${fmt(m.k)}</td><td>${fmt(m.p)}</td><td>${fmt(m.g)}</td><td>${fmt(m.h)}</td>${acts(x.id)}</tr>`}).join("");
+    return `<tr><td><b>${esc(x.n)}</b>${(()=>{const sp=splitIng(x),fl=i=>`<li>${esc((food(i.id)||{n:"(eliminado)"}).n)}: ${fmtG(i.g)} g</li>`;return `<ul class="ingl">${sp.own.map(fl).join("")}</ul>`+sp.subs.map(sb=>`<div class="subbox"><b>Plato incluido: ${esc(sb.n)}</b> <span class="meta">(${fmt(sb.r)} ${sb.r===1?"ración":"raciones"})</span><ul class="ingl">${sb.ing.map(fl).join("")}</ul></div>`).join("")})()}${x.metodo?`<details class="mt"><summary>Método de preparación</summary><div class="meta" style="white-space:pre-line">${esc(x.metodo)}</div></details>`:""}</td><td>${fmt(m.k)}</td><td>${fmt(m.p)}</td><td>${fmt(m.g)}</td><td>${fmt(m.h)}</td>${acts(x.id)}</tr>`}).join("");
   $("#main").innerHTML=`
   <div class="top"><h1>Base de datos</h1><button class="btn" id="dbAdd">${isA?"Añadir alimento":"Crear plato"}</button></div>
   <div class="days" role="tablist"><button class="day" role="tab" data-t="alimentos" aria-selected="${isA}">Alimentos (${db.alimentos.length})</button><button class="day" role="tab" data-t="platos" aria-selected="${!isA}">Platos (${db.platos.length})</button></div>
@@ -1365,7 +1366,7 @@ function buildPrint(p,opt={d:true,r:true,i:true}){
     if(it.t==="a")return `<div class="pi"><b>${esc(it.n)}</b>: ${it.r&&it.r.trim()?esc(it.r.trim()):fmt(it.q)+" g"}</div>`;
     const pl=plato(it.id);
     const rt=rTxt(it);let h=`<div class="pi"><b>${esc(it.n)}</b>${rt?": "+esc(rt):""}`;
-    if(showIng(pl,it))h+=`<ul>${effIng(it).filter(x=>x.g>0).map(x=>`<li>${esc(fname(x.id))}: ${fmt(x.g*it.q)} g</li>`).join("")}</ul>`;
+    if(showIng(pl,it))h+=`<ul>${effIng(it).filter(x=>x.g>0).map(x=>`<li>${esc(fname(x.id))}: ${fmtG(x.g*it.q)} g</li>`).join("")}</ul>`;
     return h+`</div>`;
   };
   const used=usedPlatos();
@@ -1375,7 +1376,7 @@ function buildPrint(p,opt={d:true,r:true,i:true}){
   }</tbody></table>
   ${draft.notas?`<h3 style="margin-top:1rem;text-align:center">Notas y recomendaciones</h3><p class="pre" style="text-align:center">${esc(draft.notas)}</p>`:""}</section>`;
   const rec=used.length?`<section class="pp-rec"><h1>Recetas</h1><p class="pmeta">${esc(full(p))}</p>${used.map(rc=>{const pl=rc.pl;
-    return `<article><h2>${esc(pl.n)}</h2><h3>Ingredientes (por ración)</h3>${(()=>{const sp=splitIng(pl);return `<ul>${sp.own.map(x=>`<li>${esc(fname(x.id))}: ${fmt(x.g)} g</li>`).join("")}</ul>`+sp.subs.map(sb=>`<div class="subbox"><b>Plato incluido: ${esc(sb.n)}</b> (${fmt(sb.r)} ${sb.r===1?"ración":"raciones"})<ul>${sb.ing.map(i=>`<li>${esc(fname(i.id))}: ${fmt(i.g)} g</li>`).join("")}</ul></div>`).join("")})()}<h3>Método de preparación</h3><p class="pre">${pl.metodo?esc(pl.metodo):"Sin método de preparación."}</p>${(pl.subs||[]).map(sb=>{const q=plato(sb.id);return `<h3>Método de preparación · ${esc((q||sb).n)}</h3><p class="pre">${esc((q&&q.metodo)||sb.metodo||"Sin método de preparación.")}</p>`}).join("")}</article>`}).join("")}</section>`:"";
+    return `<article><h2>${esc(pl.n)}</h2><h3>Ingredientes (por ración)</h3>${(()=>{const sp=splitIng(pl);return `<ul>${sp.own.map(x=>`<li>${esc(fname(x.id))}: ${fmtG(x.g)} g</li>`).join("")}</ul>`+sp.subs.map(sb=>`<div class="subbox"><b>Plato incluido: ${esc(sb.n)}</b> (${fmt(sb.r)} ${sb.r===1?"ración":"raciones"})<ul>${sb.ing.map(i=>`<li>${esc(fname(i.id))}: ${fmtG(i.g)} g</li>`).join("")}</ul></div>`).join("")})()}<h3>Método de preparación</h3><p class="pre">${pl.metodo?esc(pl.metodo):"Sin método de preparación."}</p>${(pl.subs||[]).map(sb=>{const q=plato(sb.id);return `<h3>Método de preparación · ${esc((q||sb).n)}</h3><p class="pre">${esc((q&&q.metodo)||sb.metodo||"Sin método de preparación.")}</p>`}).join("")}</article>`}).join("")}</section>`:"";
   const tots=DAYS.map(d=>({d,t:dayTot(d)}));
   const dd=tots.filter(x=>x.t.k>0);
   const avg=dd.length?sc(dd.reduce((s,x)=>add(s,x.t),Z),1/dd.length):Z;
@@ -1570,7 +1571,7 @@ function buildDietPdf(J,p,opt){
         const pl=it.t==="p"?plato(it.id):null;
         if(showIng(pl,it)){
           d0.setFont("helvetica","normal");d0.setFontSize(D.FI);
-          effIng(it).filter(x=>x.g>0).forEach(x=>d0.splitTextToSize(PDF_T(`${fname(x.id)}: ${fmt(x.g*it.q)} g`),CW-D.IND).forEach((t,i)=>{rows.push({k:"i",t,first:i===0,h:D.IH});h+=D.IH}));
+          effIng(it).filter(x=>x.g>0).forEach(x=>d0.splitTextToSize(PDF_T(`${fname(x.id)}: ${fmtG(x.g*it.q)} g`),CW-D.IND).forEach((t,i)=>{rows.push({k:"i",t,first:i===0,h:D.IH});h+=D.IH}));
         }
       });
       return {rows,h};
@@ -1641,10 +1642,10 @@ function buildDietPdf(J,p,opt){
     let y=34;const PHh=pg().getHeight();
     const classic=rc=>{
       const pl=rc.pl,sp=splitIng(pl),rows=[],kinds=[];
-      sp.own.forEach(x=>{rows.push([PDF_T(fname(x.id)),fmt(x.g)+" g"]);kinds.push("own")});
+      sp.own.forEach(x=>{rows.push([PDF_T(fname(x.id)),fmtG(x.g)+" g"]);kinds.push("own")});
       sp.subs.forEach(sb=>{
         rows.push([PDF_T("Plato incluido: "+sb.n),fmt(sb.r)+(sb.r===1?" ración":" raciones")]);kinds.push("subh");
-        sb.ing.forEach(i=>{rows.push([PDF_T(fname(i.id)),fmt(i.g)+" g"]);kinds.push("sub")});
+        sb.ing.forEach(i=>{rows.push([PDF_T(fname(i.id)),fmtG(i.g)+" g"]);kinds.push("sub")});
       });
       const mt=pl.metodo||"Sin método de preparación.";
       if(y+25+rows.length*7>PHh-14){doc.addPage("a4","portrait");y=16}
@@ -1665,8 +1666,8 @@ function buildDietPdf(J,p,opt){
     used.forEach(rc=>{
       const pl=rc.pl,sp=splitIng(pl),RH=6.4,LX=15,LW=86,MX=106,MW=89,MP=3;
       const L=[];
-      sp.own.forEach(x=>L.push({k:"own",a:PDF_T(fname(x.id)),b:fmt(x.g)+" g"}));
-      sp.subs.forEach(sb=>{L.push({k:"subh",a:PDF_T("Plato incluido: "+sb.n),b:fmt(sb.r)+(sb.r===1?" ración":" raciones")});sb.ing.forEach(i=>L.push({k:"sub",a:PDF_T(fname(i.id)),b:fmt(i.g)+" g"}))});
+      sp.own.forEach(x=>L.push({k:"own",a:PDF_T(fname(x.id)),b:fmtG(x.g)+" g"}));
+      sp.subs.forEach(sb=>{L.push({k:"subh",a:PDF_T("Plato incluido: "+sb.n),b:fmt(sb.r)+(sb.r===1?" ración":" raciones")});sb.ing.forEach(i=>L.push({k:"sub",a:PDF_T(fname(i.id)),b:fmtG(i.g)+" g"}))});
       doc.setFont("helvetica","normal");doc.setFontSize(9.5);
       const M=[{k:"h",t:"Método de preparación"}];
       doc.splitTextToSize(PDF_T(pl.metodo||"Sin método de preparación."),MW-2*MP).forEach(t=>M.push({k:"p",t}));
@@ -1730,7 +1731,7 @@ function buildMobilePdf(J,p){
         doc.splitTextToSize(PDF_T(title),IW).forEach(t=>{const hh=FN*PT*LH;rows.push({k:"n",t,p:it.t==="p",h:hh});h+=hh});
         const pl=it.t==="p"?plato(it.id):null;
         if(showIng(pl,it)){doc.setFont("helvetica","normal");doc.setFontSize(FI);
-          effIng(it).filter(x=>x.g>0).forEach(x=>doc.splitTextToSize(PDF_T(`${fname(x.id)}: ${fmt(x.g*it.q)} g`),IW-4*k).forEach((t,i)=>{const hh=FI*PT*LH;rows.push({k:"i",t,first:i===0,h:hh});h+=hh}))}
+          effIng(it).filter(x=>x.g>0).forEach(x=>doc.splitTextToSize(PDF_T(`${fname(x.id)}: ${fmtG(x.g*it.q)} g`),IW-4*k).forEach((t,i)=>{const hh=FI*PT*LH;rows.push({k:"i",t,first:i===0,h:hh});h+=hh}))}
       });
       h+=3*k;out.push({name:m.name,rows,h});tot+=h+3*k;
     });
@@ -1908,7 +1909,7 @@ function renderSavedDetail(id){
   const itemTxt=it=>{
     if(it.t==="a")return `${esc(it.n)}: ${fmt(it.q)} g${it.r&&it.r.trim()?` (${esc(it.r.trim())})`:""}`;
     const x=pl.find(y=>y.id===it.id);
-    return `<b>${esc(it.n)}</b>: ${it.u==="g"&&it.qg>0?fmt(it.qg)+" g":fmt(it.q)+" "+(it.q===1?"ración":"raciones")}${it.r&&it.r.trim()?` (${esc(it.r.trim())})`:""}${x?`<ul class="sci">${effIngOf(x.ing,it.ov).filter(i=>i.g>0).map(i=>`<li>${esc(fname(i.id))}: ${fmt(i.g*(it.q||0))} g</li>`).join("")}</ul>`:""}`;
+    return `<b>${esc(it.n)}</b>: ${it.u==="g"&&it.qg>0?fmt(it.qg)+" g":fmt(it.q)+" "+(it.q===1?"ración":"raciones")}${it.r&&it.r.trim()?` (${esc(it.r.trim())})`:""}${x?`<ul class="sci">${effIngOf(x.ing,it.ov).filter(i=>i.g>0).map(i=>`<li>${esc(fname(i.id))}: ${fmtG(i.g*(it.q||0))} g</li>`).join("")}</ul>`:""}`;
   };
   const pidv=sv.pid||sv.id,exists=patients.find(x=>x.id===pidv);
   $("#main").innerHTML=`
@@ -1929,7 +1930,7 @@ function renderSavedDetail(id){
     meals.map(m=>`<tr><th scope="row">${esc(m.name)}</th>${DAYS.map(day=>{const its=cell(m,day);return `<td>${its.map(it=>`<div class="sc">${itemTxt(it)}</div>`).join("")}${its.length?`<div class="sub">${macroHtml(cellM(m,day))}</div>`:""}</td>`}).join("")}</tr>`).join("")
   }</tbody><tfoot><tr><th scope="row">Total del día</th>${tots.map(t=>`<td class="tot">${macroPct(t)}</td>`).join("")}</tr></tfoot></table></div>
   <h2>Platos y recetas</h2>
-  ${pl.length?pl.map(x=>{const m=platoMs(x);return `<article class="rcp"><h3>${esc(x.n)}</h3>${(()=>{const sp=splitIngWith(x,id=>pl.find(y=>y.id===id)||(sv.platosInc||[]).find(y=>y.id===id)),fl=i=>`<li>${esc(fname(i.id))}: ${fmt(i.g)} g</li>`;return `<ul>${sp.own.map(fl).join("")}</ul>`+sp.subs.map(sb=>`<div class="subbox"><b>Plato incluido: ${esc(sb.n)}</b> (${fmt(sb.r)} ${sb.r===1?"ración":"raciones"})<ul>${sb.ing.map(fl).join("")}</ul></div>`).join("")})()}<div class="meta">Por ración: ${fmt(m.k)} kcal · Prot ${fmt(m.p)} g · Gras ${fmt(m.g)} g · Hidr ${fmt(m.h)} g</div><p class="pre"><b>Método de preparación:</b> ${x.metodo?esc(x.metodo):"Sin método registrado."}</p>${(x.subs||[]).map(sb=>`<p class="pre"><b>Método de preparación · ${esc(sb.n)}:</b> ${sb.metodo?esc(sb.metodo):"Sin método registrado."}</p>`).join("")}</article>`}).join(""):`<div class="empty">Esta dieta no usa platos.</div>`}
+  ${pl.length?pl.map(x=>{const m=platoMs(x);return `<article class="rcp"><h3>${esc(x.n)}</h3>${(()=>{const sp=splitIngWith(x,id=>pl.find(y=>y.id===id)||(sv.platosInc||[]).find(y=>y.id===id)),fl=i=>`<li>${esc(fname(i.id))}: ${fmtG(i.g)} g</li>`;return `<ul>${sp.own.map(fl).join("")}</ul>`+sp.subs.map(sb=>`<div class="subbox"><b>Plato incluido: ${esc(sb.n)}</b> (${fmt(sb.r)} ${sb.r===1?"ración":"raciones"})<ul>${sb.ing.map(fl).join("")}</ul></div>`).join("")})()}<div class="meta">Por ración: ${fmt(m.k)} kcal · Prot ${fmt(m.p)} g · Gras ${fmt(m.g)} g · Hidr ${fmt(m.h)} g</div><p class="pre"><b>Método de preparación:</b> ${x.metodo?esc(x.metodo):"Sin método registrado."}</p>${(x.subs||[]).map(sb=>`<p class="pre"><b>Método de preparación · ${esc(sb.n)}:</b> ${sb.metodo?esc(sb.metodo):"Sin método registrado."}</p>`).join("")}</article>`}).join(""):`<div class="empty">Esta dieta no usa platos.</div>`}
   <h2>Distribución de macronutrientes</h2>
   <div class="leg"><span><i style="background:${MC.h}"></i>Hidratos</span><span><i style="background:${MC.p}"></i>Proteínas</span><span><i style="background:${MC.g}"></i>Grasas</span></div>
   <div class="tw" style="margin-top:.5rem"><table class="dbt"><thead><tr><th>Día</th><th>Kcal</th><th>Hidratos</th><th>Proteínas</th><th>Grasas</th><th>Reparto</th></tr></thead><tbody>${
