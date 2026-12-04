@@ -1,10 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Solo la cuenta de Adriel (inicio de sesión de la web) puede leer y escribir.
+    // Solo las cuentas de Adriel (las que usa para iniciar sesión en la web) pueden leer y escribir.
     match /{document=**} {
       allow read, write: if request.auth != null
-                         && request.auth.token.email == 'adriel@softwarenutri.app';
+                         && request.auth.token.email in [
+                              'adriel@softwarenutri.app',
+                              'adrielgallego22@gmail.com'
+                            ];
     }
   }
 }
