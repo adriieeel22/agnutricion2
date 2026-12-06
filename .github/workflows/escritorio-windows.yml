@@ -1,0 +1,43 @@
+name: Aplicación de escritorio (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/escritorio-windows.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Copia de seguridad de la web dentro de la app
+        shell: bash
+        run: cp public/index.html desktop/app/index.html
+      - name: Instalar dependencias
+        working-directory: desktop
+        run: npm install
+      - name: Crear el instalador
+        working-directory: desktop
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dietas-Adriel-Setup
+          path: desktop/dist/Dietas-Adriel-Setup.exe
+      - name: Publicar en Releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete escritorio --yes --cleanup-tag || true
+          gh release create escritorio desktop/dist/Dietas-Adriel-Setup.exe \
+            --title "Dietas Adriel para Windows" \
+            --notes "Instalador de la aplicación de escritorio. Descarga Dietas-Adriel-Setup.exe y ejecútalo."

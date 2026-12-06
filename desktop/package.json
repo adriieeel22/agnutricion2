@@ -1,0 +1,32 @@
+{
+  "name": "dietas-adriel",
+  "version": "1.0.0",
+  "description": "Consulta de Nutrición · Adriel (aplicación de escritorio)",
+  "main": "main.js",
+  "author": "Adriel",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.4.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.softwaredietasag.escritorio",
+    "productName": "Dietas Adriel",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "app/**/*", "build/icon.png", "package.json"],
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "Dietas-Adriel-Setup.exe"
+    }
+  }
+}
