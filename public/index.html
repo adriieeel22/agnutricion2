@@ -888,7 +888,7 @@ function watch(col,key,fn){
     last[col]={};
     const items=snap.docs.map(d=>{const data=d.data();last[col][d.id]=stable(data);return{id:d.id,data}});
     fn(items);ready[key]=true;
-    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5)}
+    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6)}
     refresh();
   },err=>{console.error(err);toast("Sin acceso a la nube. Revisa las reglas de Firestore.")}));
 }
@@ -1019,6 +1019,14 @@ async function maybeSeed5(){
     const ref=doc(fs,"config","seed5");
     if((await getDoc(ref)).exists())return;
     [{n:"Arándanos",k:33,p:0.625,g:0.6,h:6.05,grupo:"fruta",mic:{ca:10,fe:0.74,fos:13,yod:1,mag:2.4,pot:78,sel:0.1,zn:0.131,vc:22,ve:1.921,b12:0,b1:0.02,b2:0.02,b6:0.06,fol:10,nia:0.09,va:5.7,vd:0,sod:1}}].forEach(a=>{if(!db.alimentos.some(x=>x.n.toLowerCase()===a.n.toLowerCase()))db.alimentos.push({id:uid(),...a})});
+    store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+async function maybeSeed6(){
+  try{
+    const ref=doc(fs,"config","seed6");
+    if((await getDoc(ref)).exists())return;
+    [{n:"Frambuesa",k:38,p:1.2,g:0.525,h:7,grupo:"fruta",mic:{ca:22,fe:0.7,fos:29,yod:0,mag:20,pot:220,sel:0.1,zn:0.3,vc:25,ve:0.2,b12:0,b1:0.03,b2:0.04,b6:0.06,fol:40,nia:0.8,va:2,vd:0,sod:3}}].forEach(a=>{if(!db.alimentos.some(x=>x.n.toLowerCase()===a.n.toLowerCase()))db.alimentos.push({id:uid(),...a})});
     store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
   }catch(e){console.error(e)}
 }
