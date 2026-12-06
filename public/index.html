@@ -1043,8 +1043,8 @@ function repairNuevos(list){
   let n=0;
   NUEVOS.forEach(a=>{
     const ms=list.filter(x=>x.n.trim().toLowerCase()===a.n.toLowerCase()).sort((x,y)=>Object.keys(y.mic||{}).length-Object.keys(x.mic||{}).length);
-    if(!ms.length){list.push({id:uid(),...clone(a)});n++;return}
-    const keep=ms[0];Object.assign(keep,{n:a.n,k:a.k,p:a.p,g:a.g,h:a.h,grupo:a.grupo,mic:clone(a.mic)});
+    if(!ms.length){list.push({id:uid(),...JSON.parse(JSON.stringify(a))});n++;return}
+    const keep=ms[0];Object.assign(keep,{n:a.n,k:a.k,p:a.p,g:a.g,h:a.h,grupo:a.grupo,mic:JSON.parse(JSON.stringify(a.mic))});
     ms.slice(1).forEach(d=>{const i=list.indexOf(d);if(i>=0)list.splice(i,1)});n++;
   });
   return n;
@@ -1062,7 +1062,7 @@ async function maybeSeed8(){
 const _nk=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/(es|s)$/,"");
 function fillFood(list,a){
   const m=list.find(x=>_nk(x.n)===_nk(a.n));
-  if(!m){list.push({id:uid(),...clone(a)});return "nuevo"}
+  if(!m){list.push({id:uid(),...JSON.parse(JSON.stringify(a))});return "nuevo"}
   m.mic=m.mic||{};let c=0;
   Object.keys(a.mic||{}).forEach(k=>{const v=m.mic[k];if((v===undefined||v===null||v===""||(typeof v==="number"&&isNaN(v)))&&a.mic[k]!==undefined&&a.mic[k]!==null&&a.mic[k]!==""){m.mic[k]=a.mic[k];c++}});
   return "completado "+c;
