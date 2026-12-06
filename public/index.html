@@ -825,7 +825,7 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,onSnapshot,setDoc,deleteDoc,getDoc,getDocs} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB_8VeeE8c3EDVtz5GXScchFwOTtJf0nSw",
@@ -888,7 +888,7 @@ function watch(col,key,fn){
     last[col]={};
     const items=snap.docs.map(d=>{const data=d.data();last[col][d.id]=stable(data);return{id:d.id,data}});
     fn(items);ready[key]=true;
-    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7)}
+    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8)}
     refresh();
   },err=>{console.error(err);toast("Sin acceso a la nube. Revisa las reglas de Firestore.")}));
 }
@@ -1035,6 +1035,27 @@ async function maybeSeed7(){
     const ref=doc(fs,"config","seed7");
     if((await getDoc(ref)).exists())return;
     [{n:"Espárragos",k:25,p:2.9,g:0.6,h:2,grupo:"verdura",mic:{ca:27.7,fe:1.3,fos:59,yod:8,mag:12.5,pot:207,sel:1,zn:0.51,vc:21.6,ve:2,b12:0,b1:0.12,b2:0.11,b6:0.07,fol:113,nia:1.5,va:53,vd:0,sod:3}}].forEach(a=>{if(!db.alimentos.some(x=>x.n.toLowerCase()===a.n.toLowerCase()))db.alimentos.push({id:uid(),...a})});
+    store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+const NUEVOS=[{n:"Salsa de soja",k:64,p:8.7,g:0.1,h:6.7,grupo:"otro",mic:{ca:19,fe:2.7,fos:210,yod:0,mag:43,pot:360,sel:0.8,zn:0.2,vc:0,ve:0,b12:0,b1:0.05,b2:0.13,b6:0.2,fol:11,nia:4.8,va:0,vd:0,sod:5720}},{n:"Boniato",k:101,p:1.2,g:0.3,h:23,grupo:"hidrato",mic:{ca:22,fe:0.7,fos:44,yod:0,mag:13,pot:300,sel:1,zn:0.3,vc:25,ve:4,b12:0,b1:0.1,b2:0.06,b6:0.13,fol:52,nia:0.8,va:666.667,vd:0,sod:19}},{n:"Mermelada de fresa",k:250,p:0.31,g:0.63,h:59.6,grupo:"otro",mic:{ca:39,fe:1,fos:8.6,yod:2.7,mag:30,pot:344,sel:2,zn:0.1,vc:20,ve:0,b12:0,b1:0.01,b2:0.02,b6:0.02,fol:33,nia:1.867,va:21,vd:0,sod:10}},{n:"Arándanos",k:33,p:0.625,g:0.6,h:6.05,grupo:"fruta",mic:{ca:10,fe:0.74,fos:13,yod:1,mag:2.4,pot:78,sel:0.1,zn:0.131,vc:22,ve:1.921,b12:0,b1:0.02,b2:0.02,b6:0.06,fol:10,nia:0.09,va:5.7,vd:0,sod:1}},{n:"Frambuesa",k:38,p:1.2,g:0.525,h:7,grupo:"fruta",mic:{ca:22,fe:0.7,fos:29,yod:0,mag:20,pot:220,sel:0.1,zn:0.3,vc:25,ve:0.2,b12:0,b1:0.03,b2:0.04,b6:0.06,fol:40,nia:0.8,va:2,vd:0,sod:3}},{n:"Espárragos",k:25,p:2.9,g:0.6,h:2,grupo:"verdura",mic:{ca:27.7,fe:1.3,fos:59,yod:8,mag:12.5,pot:207,sel:1,zn:0.51,vc:21.6,ve:2,b12:0,b1:0.12,b2:0.11,b6:0.07,fol:113,nia:1.5,va:53,vd:0,sod:3}}];
+function repairNuevos(list){
+  let n=0;
+  NUEVOS.forEach(a=>{
+    const ms=list.filter(x=>x.n.trim().toLowerCase()===a.n.toLowerCase()).sort((x,y)=>Object.keys(y.mic||{}).length-Object.keys(x.mic||{}).length);
+    if(!ms.length){list.push({id:uid(),...clone(a)});n++;return}
+    const keep=ms[0];Object.assign(keep,{n:a.n,k:a.k,p:a.p,g:a.g,h:a.h,grupo:a.grupo,mic:clone(a.mic)});
+    ms.slice(1).forEach(d=>{const i=list.indexOf(d);if(i>=0)list.splice(i,1)});n++;
+  });
+  return n;
+}
+async function maybeSeed8(){
+  try{
+    const ref=doc(fs,"config","seed8");
+    if((await getDoc(ref)).exists())return;
+    const snap=await getDocs(collection(fs,"alimentos"));
+    snap.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
+    repairNuevos(db.alimentos);
     store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
   }catch(e){console.error(e)}
 }
