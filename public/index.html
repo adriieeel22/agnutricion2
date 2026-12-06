@@ -888,7 +888,7 @@ function watch(col,key,fn){
     last[col]={};
     const items=snap.docs.map(d=>{const data=d.data();last[col][d.id]=stable(data);return{id:d.id,data}});
     fn(items);ready[key]=true;
-    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8)}
+    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8).then(maybeSeed9)}
     refresh();
   },err=>{console.error(err);toast("Sin acceso a la nube. Revisa las reglas de Firestore.")}));
 }
@@ -1056,6 +1056,24 @@ async function maybeSeed8(){
     const snap=await getDocs(collection(fs,"alimentos"));
     snap.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
     repairNuevos(db.alimentos);
+    store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+const _nk=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().replace(/(es|s)$/,"");
+function fillFood(list,a){
+  const m=list.find(x=>_nk(x.n)===_nk(a.n));
+  if(!m){list.push({id:uid(),...clone(a)});return "nuevo"}
+  m.mic=m.mic||{};let c=0;
+  Object.keys(a.mic||{}).forEach(k=>{const v=m.mic[k];if((v===undefined||v===null||v===""||(typeof v==="number"&&isNaN(v)))&&a.mic[k]!==undefined&&a.mic[k]!==null&&a.mic[k]!==""){m.mic[k]=a.mic[k];c++}});
+  return "completado "+c;
+}
+async function maybeSeed9(){
+  try{
+    const ref=doc(fs,"config","seed9");
+    if((await getDoc(ref)).exists())return;
+    const snap=await getDocs(collection(fs,"alimentos"));
+    snap.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
+    fillFood(db.alimentos,{n:"Dátil",k:288,p:2.5,g:0.5,h:67,grupo:"fruta",mic:{ca:62,fe:3,fos:74,yod:1,mag:58,pot:677,sel:3,zn:0.3,vc:2,ve:2.2,b12:0,b1:0.06,b2:0.1,b6:0.2,fol:28,nia:1.7,va:5,vd:0,sod:3}});
     store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
   }catch(e){console.error(e)}
 }
