@@ -1516,7 +1516,14 @@ async function saveFile(name,blob){
 }
 async function downloadHtml(p,opt,base){
   const css=[...document.querySelectorAll("style")].map(x=>x.textContent).join("\n");
-  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(base)}</title><style>${css}</style></head><body style="background:#fff;color:#000"><div id="printArea" style="display:block;color:#000;padding:1rem">${buildPrint(p,opt)}</div></body></html>`;
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(base)}</title><style>${css}
+/* copiar y pegar un día */
+.dcpr{display:flex;gap:.25rem;justify-content:center;margin-top:.45rem;flex-wrap:wrap}
+.dcpr .mdel{font-size:.72rem;padding:.15rem .4rem;font-weight:600;letter-spacing:0;text-transform:none}
+.dcpr .mdel:hover:not(:disabled){color:var(--accent-text);border-color:var(--accent)}
+.dcpr .mdel:disabled{opacity:.45;cursor:not-allowed}
+@media print{.dcpr{display:none}}
+</style></head><body style="background:#fff;color:#000"><div id="printArea" style="display:block;color:#000;padding:1rem">${buildPrint(p,opt)}</div></body></html>`;
   if(await saveFile(base+".html",new Blob([html],{type:"text/html"})))toast("Descargado como página web. Ábrelo e imprime para sacar el PDF.");
 }
 const TEL_PROF="677130842";
@@ -2199,6 +2206,48 @@ function wirePatientCp(){
 }
 {const _rt=renderTable;renderTable=function(){_rt.apply(this,arguments);wireMealCp()}}
 {const _rp=renderPatient;renderPatient=function(){_rp.apply(this,arguments);wirePatientCp();wireMealCp()}}
+
+/* ---------- Copiar y pegar un día de comidas ---------- */
+const _nkm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function dayClip(dr,day,label){
+  return {kind:"day",label,day,meals:(dr.meals||[]).map(m=>({name:m.name,items:clone(((dr.plan||{})[m.id]||{})[day]||[])}))};
+}
+function pasteDay(day){
+  if(!clip||clip.kind!=="day")return;
+  const used=new Set(),src=clip.meals.slice();let lost=0;
+  const tgt=new Map();
+  src.forEach(s=>{const m=draft.meals.find(x=>!used.has(x.id)&&_nkm(x.name)===_nkm(s.name));if(m){used.add(m.id);tgt.set(s,m)}});
+  src.forEach((s,i)=>{if(tgt.has(s))return;const m=draft.meals[i];if(m&&!used.has(m.id)){used.add(m.id);tgt.set(s,m)}else if(s.items.length)lost++});
+  draft.meals.forEach(m=>{
+    const s=src.find(x=>tgt.get(x)===m);
+    draft.plan[m.id]=draft.plan[m.id]||{};
+    draft.plan[m.id][day]=s?clone(s.items):[];
+  });
+  openIt.clear();renderTable();autosave();
+  toast("Día «"+clip.day+"» pegado en "+day+(lost?" ("+lost+(lost===1?" comida no encontrada se omitió":" comidas no encontradas se omitieron")+")":""),lost?7000:3500);
+}
+function wireDayCp(){
+  const hs=document.querySelectorAll("#tbl .plan thead th");
+  hs.forEach((th,i)=>{
+    if(i===0||th.querySelector(".dcpr"))return;
+    const day=DAYS[i-1];if(!day)return;
+    const r=document.createElement("div");r.className="dcpr noprint";
+    const c=mkBtn("mdel dcp","Copiar","Copiar todas las comidas de este día para pegarlas en otro día, de esta dieta o de otra");
+    c.onclick=e=>{e.stopPropagation();const p=patients.find(x=>x.id===currentId);setClip(dayClip(draft,day,p?full(p):""));toast("Día «"+day+"» copiado. Pulsa «Pegar» en otro día")};
+    const v=mkBtn("mdel dps noprint","Pegar","");
+    armPaste(v,()=>draft.meals.some(m=>cellItems(m.id,day).length),()=>clip&&clip.kind==="day",()=>pasteDay(day));
+    r.append(c,v);th.append(r);
+  });
+  refreshPasteUI();
+}
+{const _rf=refreshPasteUI;refreshPasteUI=function(){
+  _rf.apply(this,arguments);
+  const ok=!!clip&&clip.kind==="day";
+  document.querySelectorAll(".dps").forEach(b=>{b.disabled=!ok;b.title=ok?"Pegar «"+clip.day+"» en este día (reemplaza su contenido)":"Primero copia un día"});
+  const ci=$("#clipInfo");if(ci&&ok)ci.textContent="Copiado: día «"+clip.day+"» de "+clip.label;
+}}
+{const _rt2=renderTable;renderTable=function(){_rt2.apply(this,arguments);wireDayCp()}}
+{const _rp2=renderPatient;renderPatient=function(){_rp2.apply(this,arguments);wireDayCp()}}
 
 async function downloadSaved(sv,opt,custom){
   const pc=sv.paciente||{},live=patients.find(x=>x.id===sv.pid),name=(custom||"").trim();
