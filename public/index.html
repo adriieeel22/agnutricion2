@@ -729,6 +729,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .cc,.cc.p{border:1px solid color-mix(in oklab,var(--ink) 13%,transparent);border-radius:10px;background:var(--surface)}
 .cc.p{background:color-mix(in oklab,var(--accent) 12%,var(--surface));border-color:color-mix(in oklab,var(--accent) 50%,transparent)}
 .cc:hover{background:color-mix(in oklab,var(--accent) 18%,var(--surface));border-color:color-mix(in oklab,var(--accent) 60%,transparent)}
+.cc.dragging{opacity:.45}
+.cc.dr-b{box-shadow:0 -3px 0 0 var(--accent)}
+.cc.dr-a{box-shadow:0 3px 0 0 var(--accent)}
+.cc{touch-action:none}
 .cc .rac{font-family:var(--font-mono);font-size:.8rem;font-weight:400}
 .plan td .sub{border-radius:10px}
 .plan tbody th{box-shadow:inset 3px 0 0 var(--accent),1px 0 0 var(--line)}
@@ -2329,6 +2333,54 @@ function wireDayCp(){
 }}
 {const _rt2=renderTable;renderTable=function(){_rt2.apply(this,arguments);wireDayCp()}}
 {const _rp2=renderPatient;renderPatient=function(){_rp2.apply(this,arguments);wireDayCp()}}
+
+/* ---------- Reordenar platos y alimentos arrastrando dentro de la comida ---------- */
+let dragSrc=null;
+function reorderIn(m,d,from,to){
+  const arr=cellItems(m,d);if(from<0||from>=arr.length)return false;
+  const it=arr.splice(from,1)[0];to=Math.max(0,Math.min(arr.length,to));arr.splice(to,0,it);return true;
+}
+function clearDr(){document.querySelectorAll(".cc.dr-b,.cc.dr-a").forEach(x=>x.classList.remove("dr-b","dr-a"))}
+function wireReorder(){
+  document.querySelectorAll("#tbl .cc").forEach(c=>{
+    if(c.dataset.rw)return;c.dataset.rw="1";
+    c.addEventListener("dragstart",()=>{dragSrc={m:c.dataset.m,d:c.dataset.d,i:+c.dataset.i};c.classList.add("dragging")});
+    c.addEventListener("dragend",()=>{dragSrc=null;c.classList.remove("dragging");clearDr();document.querySelectorAll(".cell.over").forEach(x=>x.classList.remove("over"))});
+    c.addEventListener("dragover",e=>{
+      e.preventDefault();e.stopPropagation();
+      const r=c.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;
+      document.querySelectorAll(".cell.over").forEach(x=>x.classList.remove("over"));
+      clearDr();if(dragSrc&&dragSrc.m===c.dataset.m&&dragSrc.d===c.dataset.d&&+c.dataset.i===dragSrc.i)return;
+      c.classList.add(after?"dr-a":"dr-b");
+    });
+    c.addEventListener("dragleave",e=>{if(!c.contains(e.relatedTarget))c.classList.remove("dr-b","dr-a")});
+    c.addEventListener("drop",e=>{
+      e.preventDefault();e.stopPropagation();
+      const r=c.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;clearDr();
+      let p;try{p=JSON.parse(e.dataTransfer.getData("text/plain"))}catch(err){return}
+      const m=c.dataset.m,d=c.dataset.d;let idx=+c.dataset.i+(after?1:0);
+      if(p.mv){
+        if(p.mv.m===m&&p.mv.d===d){if(p.mv.i<idx)idx--;if(reorderIn(m,d,p.mv.i,idx)){openIt.clear();renderTable();autosave()}return}
+        const src=cellItems(p.mv.m,p.mv.d)[p.mv.i];if(!src)return;
+        const dst=draft.plan[m]||(draft.plan[m]={});(dst[d]||(dst[d]=[])).splice(idx,0,JSON.parse(JSON.stringify(src)));
+        openIt.clear();renderTable();autosave();
+      }else if(p.tab){
+        const f=db[p.tab].find(x=>x.id===p.id);if(!f)return;
+        addToCell(m,d,f,p.tab);const arr=cellItems(m,d);reorderIn(m,d,arr.length-1,idx);renderTable();autosave();
+      }
+    });
+    c.addEventListener("keydown",e=>{
+      if(!e.altKey||(e.key!=="ArrowUp"&&e.key!=="ArrowDown"))return;
+      if(e.target.closest("input,select,textarea"))return;
+      e.preventDefault();const m=c.dataset.m,d=c.dataset.d,i=+c.dataset.i,j=i+(e.key==="ArrowUp"?-1:1);
+      if(j<0||j>=cellItems(m,d).length)return;
+      reorderIn(m,d,i,j);openIt.clear();renderTable();autosave();
+      const n=document.querySelector('#tbl .cc[data-m="'+m+'"][data-d="'+d+'"][data-i="'+j+'"] .nm');if(n)n.focus();
+    });
+  });
+}
+{const _rt3=renderTable;renderTable=function(){_rt3.apply(this,arguments);wireReorder()}}
+{const _rp3=renderPatient;renderPatient=function(){_rp3.apply(this,arguments);wireReorder()}}
 
 async function downloadSaved(sv,opt,custom){
   const pc=sv.paciente||{},live=patients.find(x=>x.id===sv.pid),name=(custom||"").trim();
