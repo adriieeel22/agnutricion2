@@ -729,6 +729,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .cc,.cc.p{border:1px solid color-mix(in oklab,var(--ink) 13%,transparent);border-radius:10px;background:var(--surface)}
 .cc.p{background:color-mix(in oklab,var(--accent) 12%,var(--surface));border-color:color-mix(in oklab,var(--accent) 50%,transparent)}
 .cc:hover{background:color-mix(in oklab,var(--accent) 18%,var(--surface));border-color:color-mix(in oklab,var(--accent) 60%,transparent)}
+/* Dieta automática y Añadir dieta: color del tema y la tipografía de los títulos */
+#autoTab,#svPick{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-family:var(--font-display);font-weight:700;font-size:1rem;line-height:1.2;padding:.45rem 1rem;width:auto;letter-spacing:var(--tracking-display)}
+#autoTab:hover,#svPick:hover{background:color-mix(in oklab,var(--accent) 86%,var(--ink));border-color:color-mix(in oklab,var(--accent) 86%,var(--ink))}
+#autoTab[aria-selected="true"],#svPick[aria-selected="true"]{background:color-mix(in oklab,var(--accent) 78%,var(--ink));border-color:color-mix(in oklab,var(--accent) 78%,var(--ink))}
 .cc.dragging{opacity:.45}
 .cc.dr-b{box-shadow:0 -3px 0 0 var(--accent)}
 .cc.dr-a{box-shadow:0 3px 0 0 var(--accent)}
@@ -1509,7 +1513,7 @@ function renderPatient(){
       <div class="meta kinfo" id="mInfo"></div>
     </section>
     <div class="lib noprint autolib">
-      <div class="newrow" style="align-items:center;flex-wrap:nowrap"><button type="button" class="day" id="autoTab" aria-expanded="false" aria-selected="false">Dieta automática</button><button type="button" class="day" id="svPick" aria-expanded="false" aria-selected="false" aria-label="Añadir una dieta guardada" title="Añadir una dieta guardada como dieta nueva de este paciente" style="font-size:1.15rem;line-height:1;padding:.28rem .8rem">+</button></div>
+      <div class="newrow" style="align-items:center;flex-wrap:nowrap"><button type="button" class="day" id="autoTab" aria-expanded="false" aria-selected="false">Dieta automática</button><button type="button" class="day" id="svPick" aria-expanded="false" aria-selected="false" title="Añadir una dieta guardada como dieta nueva de este paciente">Añadir dieta</button></div>
       <div id="autoPanel" class="autop" hidden></div>
     </div>
     <div class="tw" id="tbl"></div>
