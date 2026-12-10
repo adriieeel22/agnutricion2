@@ -28,10 +28,9 @@ try{window.applyPalette(localStorage.getItem("nd_palette")||"menta")}catch(e){}
 --p-mon:oklch(85% .052 22);--p-tue:oklch(87.5% .058 64);--p-wed:oklch(91.5% .064 98);--p-thu:oklch(86.5% .075 160);--p-fri:oklch(87% .048 210);--p-sat:oklch(84% .045 270);--p-sun:oklch(84% .048 322);
 --glint:oklch(100% 0 0);--light:oklch(99.4% .016 84);
 --radius-card:14px;--radius-input:10px;--radius-pill:999px;
---shadow-card:0 1px 2px oklch(30% .03 165/.08),0 18px 36px -24px oklch(40% .08 165/.35);
---shadow-lift:0 1px 1px oklch(30% .03 165/.1),6px 14px 24px -14px oklch(36% .06 165/.32),14px 32px 48px -28px oklch(40% .08 165/.3);
+--shadow-card:0 1px 2px oklch(30% .03 165/.1);--shadow-lift:0 2px 6px oklch(30% .03 165/.14);
 --tracking-display:-.03em;--dur-micro:120ms;--dur-short:220ms;--ease-out:cubic-bezier(.16,1,.3,1);
---grain:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25 0 0 0 0 .3 0 0 0 0 .27 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.3'/></svg>");
+
 --lit-1:#0003;--lit-2:#888;--lit-3:#e8efec;--lit-4:#bedccb;--lit-5:#2f7d5a;--lit-6:#fff;--lit-7:oklch(18% .01 170);--lit-8:#f1f5f3;--lit-9:#c8c8c8;--lit-10:#96d0ac;--lit-11:#1c4230;--lit-12:#c8e5d4;--lit-13:#28462d;--lit-14:#0002;--lit-15:#b4d9c3;--lit-16:#0008;--lit-17:#999;--lit-18:#0001;--lit-19:#0004;--lit-20:#0a1512aa;--lit-21:rgba(0,0,0,.18);--lit-22:rgba(0,0,0,.22);
 }
 
@@ -707,14 +706,12 @@ table.plan{border-collapse:separate;border-spacing:0;min-width:1280px}
 .dtab.ren:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
 /* ===== Dose: papel con grano, plástico translúcido y controles moldeados ===== */
 :root{--rim:color-mix(in oklab,var(--accent) 55%,var(--ink))}
-body{background-color:var(--bg);background-image:var(--grain)}
-@media print{body{background-image:none}}
 h1,h2,h3{letter-spacing:var(--tracking-display);overflow-wrap:break-word;min-width:0;text-wrap:balance}
 main{padding-top:2.25rem}
 aside{box-shadow:inset -1px 0 0 color-mix(in oklab,var(--ink) 10%,transparent)}
 aside .nav,aside .out{border-radius:var(--radius-input);transition:background-color var(--dur-micro) var(--ease-out)}
 /* botones: plástico moldeado que se hunde al pulsar */
-.btn{border-radius:var(--radius-input);background:linear-gradient(var(--accent),color-mix(in oklab,var(--accent) 84%,var(--ink)));box-shadow:inset 0 1px 0 var(--glint),0 0 0 1px var(--rim),0 3px 0 var(--rim);transition:transform var(--dur-micro) var(--ease-out),box-shadow var(--dur-micro) var(--ease-out)}
+.btn{border-radius:var(--radius-input);background:var(--accent);box-shadow:inset 0 1px 0 var(--glint),0 0 0 1px var(--rim),0 3px 0 var(--rim);transition:transform var(--dur-micro) var(--ease-out)}
 .btn:hover:not(:disabled){transform:translateY(-1px)}
 .btn:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 1px 0 var(--glint),0 0 0 1px var(--rim),0 0 0 var(--rim)}
 .btn.ghost,.btn.danger{background:var(--surface);box-shadow:inset 0 1px 0 var(--glint),0 0 0 1px var(--line),0 3px 0 var(--line)}
@@ -726,11 +723,10 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 /* superficies */
 .panel,.fact,.prow,.tw,.drow,.rcp,.imp,.login-card,.lib{border-radius:var(--radius-card)}
 .panel,.prow,.login-card{box-shadow:var(--shadow-card)}
-.prow{transition:transform var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out)}
-.prow:hover{transform:translateY(-1px);box-shadow:var(--shadow-lift)}
+.prow:hover{box-shadow:var(--shadow-lift)}
 .tag{border-radius:var(--radius-pill);padding:.15rem .7rem}
 /* cada plato o alimento es una etiqueta de papel sobre el plástico */
-.cc,.cc.p{border:1px solid color-mix(in oklab,var(--ink) 13%,transparent);border-radius:10px;background:var(--surface);box-shadow:inset 0 1px 0 var(--glint),0 2px 6px -3px color-mix(in oklab,var(--ink) 28%,transparent)}
+.cc,.cc.p{border:1px solid color-mix(in oklab,var(--ink) 13%,transparent);border-radius:10px;background:var(--surface)}
 .cc.p{background:color-mix(in oklab,var(--accent) 12%,var(--surface));border-color:color-mix(in oklab,var(--accent) 50%,transparent)}
 .cc:hover{background:color-mix(in oklab,var(--accent) 18%,var(--surface));border-color:color-mix(in oklab,var(--accent) 60%,transparent)}
 .cc .rac{font-family:var(--font-mono);font-size:.8rem;font-weight:400}
