@@ -17,9 +17,9 @@ window.applyPalette=function(k){
 try{window.applyPalette(localStorage.getItem("nd_palette")||"menta")}catch(e){}
 </script>
 <style>/* Hallmark · shape: app screen · genre: modern-minimal · theme: Dose (deal 3/3, seed app-escritorio-web-para-5389·f4d5ac22·2026-12-10·r0) · redesign: full
- * nav: kept (sidebar of three destinations) · signature: the week as a pill organiser, one tinted compartment per weekday · states: the ones the screens have · dose: white
+ * nav: kept (sidebar of three destinations) · signature: moulded plastic controls and paper labels on the diet table · states: the ones the screens have · dose: white
  * axes: light/grotesk-sans/chromatic-green · posture: committed · contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the app keeps its sidebar and patient list by design; the organiser week and moulded controls carry the change */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the app keeps its sidebar and patient list by design; the moulded controls and paper labels carry the change */
 /* Hallmark · waive 24b · margins of -15px and -11px centre a 30px by 22px tirador on its barra · el tirador usa márgenes negativos para centrarse sobre la base de la barra, geometría y no espaciado */
 /* Hallmark · dismissed F21 · the printed report opens at h3 under its own sheet title · los encabezados del informe se dimensionan con .pp-inf */
 /* Hallmark · dismissed F7 · tags, tabs and chips share one pill shape · son controles del mismo nivel con rol distinto por relleno */
@@ -729,15 +729,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .prow{transition:transform var(--dur-micro) var(--ease-out),border-color var(--dur-micro) var(--ease-out)}
 .prow:hover{transform:translateY(-1px);box-shadow:var(--shadow-lift)}
 .tag{border-radius:var(--radius-pill);padding:.15rem .7rem}
-/* la semana es un pastillero: una tapa de plástico por día */
-.plan thead th{--t:var(--surface);background:linear-gradient(color-mix(in oklab,var(--glint) 38%,transparent),transparent 45%),color-mix(in oklab,var(--t) 72%,var(--surface));box-shadow:inset 0 1.5px 0 var(--glint),inset 0 -16px 20px -16px color-mix(in oklab,var(--t) 55%,var(--ink));border-bottom:1px solid color-mix(in oklab,var(--t) 70%,var(--line));color:var(--ink)}
-.plan thead th:first-child{box-shadow:none;background:var(--surface)}
-.plan thead th:nth-child(2){--t:var(--p-mon)}.plan thead th:nth-child(3){--t:var(--p-tue)}.plan thead th:nth-child(4){--t:var(--p-wed)}.plan thead th:nth-child(5){--t:var(--p-thu)}.plan thead th:nth-child(6){--t:var(--p-fri)}.plan thead th:nth-child(7){--t:var(--p-sat)}.plan thead th:nth-child(8){--t:var(--p-sun)}
-.plan td.cell:nth-child(2){--t:var(--p-mon)}.plan td.cell:nth-child(3){--t:var(--p-tue)}.plan td.cell:nth-child(4){--t:var(--p-wed)}.plan td.cell:nth-child(5){--t:var(--p-thu)}.plan td.cell:nth-child(6){--t:var(--p-fri)}.plan td.cell:nth-child(7){--t:var(--p-sat)}.plan td.cell:nth-child(8){--t:var(--p-sun)}
-.plan td.cell:nth-child(n){background:color-mix(in oklab,var(--t,var(--accent)) 16%,var(--surface))}
-.plan td.cell:nth-child(n):hover{background:color-mix(in oklab,var(--t,var(--accent)) 30%,var(--surface))}
-.plan td.cell:nth-child(n).over{background:color-mix(in oklab,var(--t,var(--accent)) 42%,var(--surface))}
-.plan tfoot td:nth-child(n){background:color-mix(in oklab,var(--accent) 10%,var(--surface))}
 /* cada plato o alimento es una etiqueta de papel sobre el plástico */
 .cc,.cc.p{border:1px solid color-mix(in oklab,var(--ink) 13%,transparent);border-radius:10px;background:var(--surface);box-shadow:inset 0 1px 0 var(--glint),0 2px 6px -3px color-mix(in oklab,var(--ink) 28%,transparent)}
 .cc.p{background:color-mix(in oklab,var(--accent) 12%,var(--surface));border-color:color-mix(in oklab,var(--accent) 50%,transparent)}
@@ -745,7 +736,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .cc .rac{font-family:var(--font-mono);font-size:.8rem;font-weight:400}
 .plan td .sub{border-radius:10px}
 .plan tbody th{box-shadow:inset 3px 0 0 var(--accent),1px 0 0 var(--line)}
-@media print{.plan thead th{background:var(--surface);box-shadow:none}.plan td.cell:nth-child(n){background:var(--surface)}.btn{box-shadow:none}}
+@media print{.btn{box-shadow:none}}
 
 /* copiar y pegar un día */
 .dcpr{display:flex;gap:.25rem;justify-content:center;margin-top:.45rem;flex-wrap:wrap}
