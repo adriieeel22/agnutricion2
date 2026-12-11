@@ -748,6 +748,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 .dcpr .mdel:hover:not(:disabled){color:var(--accent-text);border-color:var(--accent)}
 .dcpr .mdel:disabled{color:var(--muted);background:transparent;cursor:not-allowed}
 @media print{.dcpr{display:none}}
+/* columna de comidas: más estrecha y contenido centrado */
+.plan tbody th{width:1%;min-width:172px;text-align:center;vertical-align:middle;padding:1rem .6rem}
+.plan thead th:first-child{text-align:center;padding-left:.5rem}
+.plan tbody th .mealbtn{display:block;margin:0 auto;text-align:center}
+.plan tbody th .avg{text-align:center}
+.plan tbody th .mac{justify-content:center;text-align:center}
+.plan tbody th .mdelrow{justify-content:center;margin-left:0;margin-top:.6rem}
 
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
