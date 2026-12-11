@@ -954,7 +954,7 @@ function watch(col,key,fn){
     last[col]={};
     const items=snap.docs.map(d=>{const data=d.data();last[col][d.id]=stable(data);return{id:d.id,data}});
     fn(items);ready[key]=true;
-    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8).then(maybeSeed9).then(maybeSeed10).then(maybeSeed11).then(maybeSeed12).then(maybeSeed13).then(maybeSeed14).then(maybeSeed15).then(maybeSeed16)}
+    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8).then(maybeSeed9).then(maybeSeed10).then(maybeSeed11).then(maybeSeed12).then(maybeSeed13).then(maybeSeed14).then(maybeSeed15).then(maybeSeed16).then(maybeSeed17).then(maybeSeed18)}
     refresh();
   },err=>{console.error(err);toast("Sin acceso a la nube. Revisa las reglas de Firestore.")}));
 }
@@ -1211,6 +1211,35 @@ async function maybeSeed16(){
     snap.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
     fillFood(db.alimentos,{n:"Muesli 0% Mercadona",k:401,p:8.8,g:12,h:52,grupo:"hidrato",mom:["d","mm","me"],mic:{ca:31,fe:2.4,fos:238,yod:2,mag:78,pot:215,sel:8.5,zn:1.9,vc:0,ve:3.8,b12:0,b1:0.25,b2:0.08,b6:0.12,fol:20,nia:0.95,va:0,vd:0,sod:32}});
     store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+
+function pokePlato(list){
+  const f=s=>list.find(x=>_nk(x.n).startsWith(s));
+  const sal=f("salmon");if(!sal)return null;
+  const rows=[[sal,75],[f("arroz basmati"),50],[f("edamame"),50],[f("aguacate"),70],[f("cebolla"),35],[f("salsa de soja"),16],[f("aceite de oliva"),5],[f("miel"),1]].filter(r=>r[0]);
+  return {id:uid(),n:"Poke de salmón",ing:rows.map(r=>({id:r[0].id,g:r[1]})),subs:[],metodo:"Si vas a comer el salmón crudo, congélalo antes al menos 5 días a -20 ºC.\n1. Mezcla la salsa de soja con 1 cucharadita de vinagre de arroz, 1 cucharadita de sriracha (o una pizca de cayena) y 1 cucharadita de aceite de sésamo. Corta el salmón en dados, añádelo a la mezcla y déjalo marinar en la nevera, tapado, al menos 1 hora.\n2. Cuece el arroz basmati en agua con sal según las instrucciones del paquete, escúrrelo y resérvalo.\n3. Cuece el edamame al vapor o en el microondas con un poco de agua. Si viene con vaina, desgrana las semillas y resérvalas tapadas.\n4. Corta la cebolla en aros finos y déjala unos 15 minutos en un poco de zumo de naranja para suavizar el sabor. Escúrrela.\n5. Pela y lamina el aguacate justo antes de servir.\n6. Para el aliño, mezcla el aceite de oliva con ½ cucharadita de miso, ½ cucharadita de mostaza Dijon, 1 cucharadita de vinagre de sidra y una pizca de miel.\n7. Sirve el arroz templado o a temperatura ambiente en un bol. Coloca encima, por grupos, el salmón escurrido, el edamame, el aguacate y la cebolla. Espolvorea con semillas de sésamo y acompaña con el aliño.",mom:["al","ce"],verIng:true};
+}
+async function maybeSeed17(){
+  try{
+    const ref=doc(fs,"config","seed17");
+    if((await getDoc(ref)).exists())return;
+    const snap=await getDocs(collection(fs,"alimentos"));
+    snap.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
+    fillFood(db.alimentos,{n:"Edamame",k:121,p:11.9,g:5.2,h:8.9,grupo:"proteina",mom:["al","ce"],mic:{ca:63,fe:2.27,fos:169,yod:0,mag:64,pot:436,sel:0,zn:1.37,vc:6.1,ve:0.68,b12:0,b1:0.2,b2:0.16,b6:0.1,fol:311,nia:0,va:15,vd:0,sod:0}});
+    store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+async function maybeSeed18(){
+  try{
+    const ref=doc(fs,"config","seed18");
+    if((await getDoc(ref)).exists())return;
+    const sa=await getDocs(collection(fs,"alimentos")),sp=await getDocs(collection(fs,"platos"));
+    sa.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
+    sp.docs.forEach(d=>{if(!db.platos.some(y=>y.id===d.id))db.platos.push({id:d.id,...d.data()})});
+    if(db.platos.some(x=>_nk(x.n)==="poke de salmon")){await setDoc(ref,{done:true});return}
+    const pl=pokePlato(db.alimentos);if(!pl)return; /* espera a que exista "Salmón" en la base de alimentos */
+    db.platos.push(pl);store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
   }catch(e){console.error(e)}
 }
 const Z={k:0,p:0,g:0,h:0};
