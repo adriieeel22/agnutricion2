@@ -756,7 +756,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{b
 </head>
 <body>
 
-<section id="login">
+<section id="login" class="hidden">
   <form class="login-card" id="loginForm" autocomplete="off">
     <h1>Consulta de nutrición</h1>
     <p>Accede para gestionar a tus pacientes y sus dietas.</p>
@@ -990,7 +990,9 @@ $("#loginForm").addEventListener("submit",async e=>{
   try{await signInWithEmailAndPassword(auth,authEmail($("#u").value.trim()),$("#p").value);$("#loginErr").textContent=""}
   catch(err){$("#loginErr").textContent=err.code==="auth/network-request-failed"?"No hay conexión con el servidor. Inténtalo de nuevo.":"Usuario o contraseña incorrectos. Revisa los datos e inténtalo de nuevo."}
 });
+let _authT=setTimeout(()=>{if(!auth.currentUser)$("#login").classList.remove("hidden")},5000);
 onAuthStateChanged(auth,user=>{
+  clearTimeout(_authT);
   if(user){start();$("#login").classList.add("hidden");$("#app").classList.remove("hidden");renderList()}
   else{stop();$("#app").classList.add("hidden");$("#login").classList.remove("hidden")}
 });
