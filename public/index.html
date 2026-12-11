@@ -954,7 +954,7 @@ function watch(col,key,fn){
     last[col]={};
     const items=snap.docs.map(d=>{const data=d.data();last[col][d.id]=stable(data);return{id:d.id,data}});
     fn(items);ready[key]=true;
-    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8).then(maybeSeed9).then(maybeSeed10).then(maybeSeed11).then(maybeSeed12).then(maybeSeed13).then(maybeSeed14).then(maybeSeed15).then(maybeSeed16).then(maybeSeed17).then(maybeSeed18).then(maybeSeed19)}
+    if(key==="ali"&&!seeding){seeding=true;maybeSeed().then(maybeSeed2).then(maybeSeed3).then(maybeSeed4).then(maybeSeed5).then(maybeSeed6).then(maybeSeed7).then(maybeSeed8).then(maybeSeed9).then(maybeSeed10).then(maybeSeed11).then(maybeSeed12).then(maybeSeed13).then(maybeSeed14).then(maybeSeed15).then(maybeSeed16).then(maybeSeed17).then(maybeSeed18).then(maybeSeed19).then(maybeSeed20)}
     refresh();
   },err=>{console.error(err);toast("Sin acceso a la nube. Revisa las reglas de Firestore.")}));
 }
@@ -1254,6 +1254,24 @@ async function maybeSeed19(){
     sp.docs.forEach(d=>{if(!db.platos.some(y=>y.id===d.id))db.platos.push({id:d.id,...d.data()})});
     if(db.platos.some(x=>_nk(x.n)==="poke de atun")){await setDoc(ref,{done:true});return}
     const pl=pokeAtun(db.alimentos);if(!pl)return; /* espera a que exista "Atún" en la base de alimentos */
+    db.platos.push(pl);store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
+  }catch(e){console.error(e)}
+}
+function berV(list){
+  const f=s=>list.find(x=>_nk(x.n).startsWith(s));
+  const rows=[[f("berenjena"),125],[f("harina de trigo"),8],[f("miel"),10],[f("aceite de oliva"),2]].filter(r=>r[0]);
+  if(!f("berenjena")||!f("harina de trigo"))return null;
+  return {id:uid(),n:"Berenjenas fritas con miel",ing:rows.map(r=>({id:r[0].id,g:r[1]})),subs:[],metodo:"1. Pela las berenjenas, córtalas en rodajas y luego en bastones, como si fueran patatas fritas.\n2. Llena un bol con agua fría y un puñado de sal gruesa, sumerge los bastones, tápalos y déjalos reposar 1 hora para quitarles el amargor.\n3. Escúrrelos bien y sécalos todo lo que puedas con un paño limpio.\n4. Mezcla la harina para freír con un poco de sal fina en un plato. Pasa los bastones por la mezcla por tandas, sacude el exceso y colócalos en una bandeja sin amontonarlos.\n5. Precalienta la freidora de aire sin aceite a 195 ºC. Rocía los bastones con aceite de oliva virgen extra en espray por todos lados, sin removerlos.\n6. Cocínalos a 195 ºC durante 12 minutos, sin amontonarlos. Si la freidora tiene menos de 5 litros, hazlo en dos tandas.\n7. Sírvelos recién hechos y reparte hilos de miel por encima.",mom:["al","ce"],verIng:true};
+}
+async function maybeSeed20(){
+  try{
+    const ref=doc(fs,"config","seed20");
+    if((await getDoc(ref)).exists())return;
+    const sa=await getDocs(collection(fs,"alimentos")),sp=await getDocs(collection(fs,"platos"));
+    sa.docs.forEach(d=>{if(!db.alimentos.some(y=>y.id===d.id))db.alimentos.push({id:d.id,...d.data()})});
+    sp.docs.forEach(d=>{if(!db.platos.some(y=>y.id===d.id))db.platos.push({id:d.id,...d.data()})});
+    if(db.platos.some(x=>_nk(x.n)==="berenjenas fritas con miel")){await setDoc(ref,{done:true});return}
+    const pl=berV(db.alimentos);if(!pl)return; /* espera a que existan Berenjena y Harina de trigo */
     db.platos.push(pl);store.set("nd_db",db);await setDoc(ref,{done:true});refresh();
   }catch(e){console.error(e)}
 }
