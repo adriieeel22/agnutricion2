@@ -3111,6 +3111,22 @@ $("#addQ").onkeydown=e=>{
   if(l.length)pickAdd(l[0]);
 };
 $("#addCancel").onclick=()=>$("#adddlg").close();
+
+/* Buscar sin hacer clic y cambiar entre Alimento y Plato con las flechas */
+{const _sat=setAddTab;setAddTab=function(t){_sat.apply(this,arguments);if($("#adddlg").open)$("#addQ").focus()}}
+$("#adddlg").addEventListener("keydown",e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const q=$("#addQ"),t=e.target;
+  if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    const onTab=!!t.closest("[data-at]");
+    const edge=t===q&&q.selectionStart===q.selectionEnd&&(e.key==="ArrowLeft"?q.selectionStart===0:q.selectionEnd===q.value.length);
+    if(!onTab&&!edge)return;
+    const next=e.key==="ArrowRight"?"platos":"alimentos";
+    if(next===addTab){if(onTab)e.preventDefault();return}
+    e.preventDefault();setAddTab(next);return;
+  }
+  if(e.key.length===1&&(t.closest("[data-at]")||t.tagName==="DIALOG")){q.focus()}
+});
 $("#addForm").addEventListener("submit",e=>{
   e.preventDefault();
   let q=num($("#addQty").value),gq=0;
